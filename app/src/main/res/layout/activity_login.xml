@@ -37,9 +37,10 @@
                         android:background="@drawable/logo"
                         app:layout_constraintBottom_toBottomOf="parent"
                         app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintHorizontal_bias="0.497"
+                        app:layout_constraintHorizontal_bias="0.498"
                         app:layout_constraintStart_toStartOf="parent"
                         app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintVertical_bias="0.565"
                         tools:ignore="SpeakableTextPresentCheck" />
 
                     <androidx.constraintlayout.widget.ConstraintLayout
@@ -55,8 +56,7 @@
                         app:layout_constraintEnd_toEndOf="parent"
                         app:layout_constraintHorizontal_bias="0.5"
                         app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent">
-                    </androidx.constraintlayout.widget.ConstraintLayout>
+                        app:layout_constraintTop_toTopOf="parent"></androidx.constraintlayout.widget.ConstraintLayout>
                 </androidx.constraintlayout.widget.ConstraintLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
@@ -65,22 +65,22 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
                     app:boxBackgroundMode="outline"
-                    app:boxBackgroundColor="@color/white"
                     app:hintTextColor="@color/primary_300">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etUserId"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
+                        android:layout_height="53dp"
                         android:layout_gravity="center_vertical"
-                        android:layout_marginLeft="30dp"
-                        android:layout_marginRight="30dp"
-                        android:hint="ID"
+                        android:layout_marginLeft="15dp"
+                        android:layout_marginRight="15dp"
+                        android:background="@drawable/button_all_round"
+                        android:hint="id"
                         android:imeOptions="actionNext|flagNoExtractUi"
-                        android:inputType="text"
+                        android:inputType="textPassword"
                         android:maxLines="1"
-                        android:selectAllOnFocus="true"
-                        android:singleLine="true"
+                        android:textColor="#757575"
+                        android:textSize="14sp"
                         tools:ignore="TouchTargetSizeCheck" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -90,22 +90,21 @@
                     android:layout_marginTop="10dp"
                     android:gravity="center_vertical"
                     app:boxBackgroundMode="outline"
-                    app:boxBackgroundColor="@color/white"
                     app:hintTextColor="@color/primary_300">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etPassword"
                         android:layout_width="match_parent"
-                        android:layout_height="48dp"
+                        android:layout_height="53dp"
+                        android:background="@drawable/button_all_round"
                         android:layout_gravity="center_vertical"
-                        android:layout_marginLeft="30dp"
-                        android:layout_marginRight="30dp"
+                        android:layout_marginLeft="15dp"
+                        android:layout_marginRight="15dp"
                         android:hint="PW"
                         android:imeOptions="actionNext|flagNoExtractUi"
                         android:inputType="textPassword"
                         android:maxLines="1"
-                        android:selectAllOnFocus="true"
-                        android:singleLine="true"
+                        android:textSize="14sp"
                         tools:ignore="TouchTargetSizeCheck" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -117,24 +116,29 @@
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnLogin"
-                    android:layout_width="354dp"
-                    android:layout_height="58dp"
-                    android:background="@drawable/login"
-                    android:fontFamily="sans-serif"
-                    android:textColor="@color/ondark_01"
+                    android:layout_width="380dp"
+                    android:layout_height="53dp"
+                    android:autoText="false"
+                    android:background="@drawable/solid_button"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="로그인1"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
                     android:textStyle="bold"
                     tools:ignore="SpeakableTextPresentCheck" />
+
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/linearLayout5"
                     android:layout_width="match_parent"
-                    android:layout_height="50dp">
-                </androidx.constraintlayout.widget.ConstraintLayout>
+                    android:layout_height="50dp"></androidx.constraintlayout.widget.ConstraintLayout>
+
                 <TextView
                     android:id="@+id/btnRegister"
                     android:layout_width="wrap_content"
                     android:layout_height="30dp"
                     android:text="학부모 회원가입"
-                    android:textStyle="bold"
+                    android:textColor="#0e68ff"
+                    android:textSize="12sp"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
