@@ -10,7 +10,7 @@
     <androidx.appcompat.widget.AppCompatImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_2"
+        android:background="@color/background_800"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"
@@ -20,9 +20,9 @@
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btHome2"
-        android:layout_width="260dp"
-        android:layout_height="178dp"
-        android:background="@drawable/logo01"
+        android:layout_width="150dp"
+        android:layout_height="109dp"
+        android:background="@drawable/logo_wh"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"

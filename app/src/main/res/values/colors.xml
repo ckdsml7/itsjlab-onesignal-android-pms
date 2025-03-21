@@ -2,6 +2,7 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="primary_600">#0268ff</color>
     <color name="primary_500">#4671e4</color>
     <color name="primary_400">#6211c8</color>
     <color name="primary_300">#4671e4</color>
@@ -17,6 +18,7 @@
     <color name="error_300">#de360b</color>
     <color name="error_200">#f66161</color>
     <color name="error_100">#fdaaaa</color>
+    <color name="background_800">#0268ff</color>
     <color name="background_700">#000000</color>
     <color name="background_600">#161616</color>
     <color name="background_500">#2c2c2c</color>
