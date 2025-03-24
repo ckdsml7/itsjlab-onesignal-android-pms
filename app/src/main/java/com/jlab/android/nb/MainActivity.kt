@@ -1,10 +1,12 @@
 package com.jlab.android.nb
 
+import android.app.AlertDialog
 import android.content.Intent
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import android.webkit.JsResult
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -139,7 +141,7 @@ class MainActivity : AppCompatActivity() {
         // 웹뷰에 로드
         //webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
         val sessionToken = PreferenceUtils.getToken()
-        val id= PreferenceUtils.getUserId()
+        val id = PreferenceUtils.getUserId()
 
         // 초기 URL 로드
         val headers = mapOf("Authorization" to "Bearer $sessionToken")
@@ -153,17 +155,15 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        //Bridge를 WebView에 연결해주기
+        // Bridge를 WebView에 연결해주기
         bridge = CustomBridge(this, webView)
-        webView.addJavascriptInterface(bridge!!, "MyApp");
+        webView.addJavascriptInterface(bridge!!, "MyApp")
 
         binding.btnLogout.setOnClickListener {
             PreferenceUtils.clear()
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
-
-        //makeGetRequest();
 
         binding.showMenu.setOnClickListener {
             var push = PreferenceUtils.getPush()
@@ -176,7 +176,6 @@ class MainActivity : AppCompatActivity() {
 
                     var sigid = OneSignal.User.onesignalId
                     if (sigid != "") PreferenceUtils.setPush(sigid)
-
                 } else if (push == "NONALARM") {
                     OneSignal.User.pushSubscription.optIn()
                     Log.d(TAG, "구독 활성화:" + id)
@@ -188,10 +187,9 @@ class MainActivity : AppCompatActivity() {
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             val joinMember = intent.getBooleanExtra("joinmember", false)
-            if (joinMember){
-                webView.loadUrl(PreferenceUtils.getUrl()+"/nb/join_membership", headers)
-            }
-            else {
+            if (joinMember) {
+                webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership", headers)
+            } else {
                 webView.loadUrl(
                     PreferenceUtils.getUrl() + "/nb/prg_student?token=" + sessionToken + "&id=" + id,
                     headers
@@ -199,7 +197,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnEnd.setOnClickListener{
+        binding.btnEnd.setOnClickListener {
             val intent = Intent(this, MainActivity::class.java)
             intent.removeExtra("joinmember")
             finishAffinity()  // 현재 태스크의 모든 액티비티 종료
@@ -207,33 +205,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    public override fun onResume() {
+    override fun onResume() {
         super.onResume()
-
     }
 
     // WebView 설정
     private fun setupWebView() {
-        //webView.webViewClient = WebViewClient() // 기본 클라이언트 설정
-        //webView.webChromeClient = WebChromeClient() // 크롬 클라이언트로 추가 기능 지원
-        webView.webViewClient = object : WebViewClient() {
-            override fun onPageFinished(view: WebView?, url: String?) {
-                Log.d(TAG, "Page loaded: $url")
-            }
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
-            ) {
-                Log.e(TAG, "WebView error: ${error?.description}")
-            }
-            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
-                Log.w(TAG, "SSL error: $error")
-                handler?.proceed()
-            }
-        }
-        webView.webChromeClient = WebChromeClient()
-
         webView.settings.apply {
             javaScriptEnabled = true // 자바스크립트 활성화
             domStorageEnabled = true // DOM 스토리지 활성화
@@ -241,47 +218,18 @@ class MainActivity : AppCompatActivity() {
             useWideViewPort = true // 뷰포트 사용
             builtInZoomControls = true // 줌 컨트롤 활성화
             displayZoomControls = false // 줌 버튼 숨김
-            allowContentAccess = true   // 웹뷰를 통해 Content URL 에 접근할지 여부
+            allowContentAccess = true   // 웹뷰를 통해 Content URL에 접근할지 여부
             defaultTextEncodingName = "UTF-8" // 인코딩 설정
-            javaScriptCanOpenWindowsAutomatically = true  // 자바스크립트가 window.open()을 사용가능
-            loadWithOverviewMode = true   // 메타태그 허용
-            cacheMode = WebSettings.LOAD_NO_CACHE // 캐시설정
-            domStorageEnabled = true // 로컬저장소 허용
+            javaScriptCanOpenWindowsAutomatically = true  // 자바스크립트가 window.open()을 사용 가능
+            cacheMode = WebSettings.LOAD_NO_CACHE // 캐시 설정
         }
-        webView.settings.setSupportMultipleWindows(true)  // 새창 띄우기 허용
+        webView.settings.setSupportMultipleWindows(true)  // 새 창 띄우기 허용
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.HONEYCOMB) {
-            // Hide the zoom controls for HONEYCOMB+
-            webView.settings.setDisplayZoomControls(false)
+            webView.settings.displayZoomControls = false
         }
-        webView.settings.setSupportZoom(false);
-
-        // SSL 인증서 무시 (개발용, 프로덕션에서는 적절한 인증서 사용 권장)
-//        webView.webViewClient = object : WebViewClient() {
-//            override fun onReceivedSslError(view: WebView?, handler: android.webkit.SslErrorHandler?, error: android.net.http.SslError?) {
-//                handler?.proceed() // SSL 오류 무시
-//            }
-//        }
+        webView.settings.setSupportZoom(false)
 
         // WebViewClient 설정
-//        webView.webViewClient = object : WebViewClient() {
-//            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-//                // 모든 요청에 Authorization 헤더 추가
-//                val sessionToken = PreferenceUtils.getToken()
-//                request.requestHeaders["Authorization"] = "$sessionToken"
-//                Log.d("WebView", "Request URL: ${request.url}, Headers: ${request.requestHeaders}")
-//                return null // 응답을 수정하지 않으므로 null 반환
-//            }
-//
-//            override fun onPageFinished(view: WebView, url: String) {
-//                super.onPageFinished(view, url)
-//                Log.d("WebView", "Page loaded: $url")
-//            }
-//
-//            override fun onReceivedSslError(view: WebView?, handler: android.webkit.SslErrorHandler?, error: android.net.http.SslError?) {
-//                handler?.proceed() // SSL 오류 무시
-//            }
-//        }
-
         webView.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val sessionToken = PreferenceUtils.getToken()
@@ -294,13 +242,43 @@ class MainActivity : AppCompatActivity() {
                 return null
             }
 
-            override fun onPageFinished(view: WebView, url: String) {
-                Log.d("WebView", "Page loaded: $url")
+            override fun onPageFinished(view: WebView?, url: String?) {
+                Log.d(TAG, "Page loaded: $url")
             }
 
-            override fun onReceivedSslError(view: WebView?, handler: android.webkit.SslErrorHandler?, error: android.net.http.SslError?) {
-                Log.w("WebView", "SSL Error: $error")
-                handler?.proceed() // 테스트용, 실제로는 인증서 문제 해결 필요
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                Log.e(TAG, "WebView error: ${error?.description}")
+            }
+
+            override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                Log.w(TAG, "SSL error: $error")
+                handler?.proceed()
+            }
+        }
+
+        // WebChromeClient 설정
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onJsAlert(
+                view: WebView?,
+                url: String?,
+                message: String?,
+                result: JsResult?
+            ): Boolean {
+                // JavaScript alert을 안드로이드 AlertDialog로 표시
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("알림")
+                    .setMessage(message)
+                    .setPositiveButton("확인") { _, _ ->
+                        result?.confirm() // 확인 버튼 클릭 시 JavaScript에 확인 신호 전달
+                    }
+                    .setCancelable(false) // 뒤로 가기로 닫히지 않도록 설정
+                    .show()
+
+                return true // 기본 alert 대신 커스텀 UI를 사용했음을 나타냄
             }
         }
 
@@ -325,13 +303,12 @@ class MainActivity : AppCompatActivity() {
             val onSignalId = OneSignal.User.onesignalId
             OneSignal.User.pushSubscription.optIn()
 
-            val url = "https://192.168.1.51/Code/api/Token?type=0&onSignalId="+onSignalId+"&userid="+userId+"&pass="+ strPass + "&token="
+            val url = "https://192.168.1.51/Code/api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
 
             val request = Request.Builder()
-                .url(url) // 실제 POST API 엔드포인트로 변경하세요
+                .url(url)
                 .post(requestBody)
                 .addHeader("Content-Type", "application/json")
-                //.addHeader("Authorization", token) // 필요한 경우 토큰 추가
                 .build()
 
             client.newCall(request).enqueue(object : Callback {
@@ -382,13 +359,13 @@ class MainActivity : AppCompatActivity() {
             val strPass = "1234"
             val onSignalId = OneSignal.User.onesignalId
             OneSignal.User.pushSubscription.optIn()
-            OneSignal.User.addTag("push","1")
+            OneSignal.User.addTag("push", "1")
 
-            val url = "https://192.168.1.51/Code/api/Token?type=0&onSignalId="+onSignalId+"&userid="+userId+"&pass="+ strPass + "&token="
+            val url = "https://192.168.1.51/Code/api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
             val request = Request.Builder()
-                .url(url) // 실제 GET API 엔드포인트로 변경하세요
+                .url(url)
                 .get()
-                .addHeader("Authorization", "Bearer YOUR_TOKEN") // 필요한 경우 토큰 추가
+                .addHeader("Authorization", "Bearer YOUR_TOKEN")
                 .build()
 
             client.newCall(request).enqueue(object : Callback {
@@ -414,7 +391,7 @@ class MainActivity : AppCompatActivity() {
 
                     runOnUiThread {
                         if (response.isSuccessful) {
-                            Toast.makeText(this@MainActivity, "GET 요청 성공! " + sessionToken, Toast.LENGTH_LONG).show()
+                            Toast.makeText(this@MainActivity, "GET 요청 성공! $sessionToken", Toast.LENGTH_LONG).show()
                         } else {
                             Toast.makeText(
                                 this@MainActivity,
@@ -431,7 +408,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // WebView 뒤로 가기 처리
     override fun onBackPressed() {
         if (webView.canGoBack()) {
             webView.goBack()

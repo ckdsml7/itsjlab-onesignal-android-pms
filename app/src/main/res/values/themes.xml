@@ -6,4 +6,12 @@
     </style>
 
     <style name="Theme.OneSignalAndroidSample" parent="Base.Theme.OneSignalAndroidSample" />
+    <!-- Splash 화면용 테마 -->
+    <style name="SplashTheme" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/background_800</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">100</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
 </resources>

@@ -20,9 +20,10 @@
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btHome2"
-        android:layout_width="150dp"
+        android:layout_width="165dp"
         android:layout_height="109dp"
         android:background="@drawable/logo_wh"
+        android:alpha="0"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.5"
