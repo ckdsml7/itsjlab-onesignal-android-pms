@@ -31,7 +31,7 @@
             android:layout_width="270px"
             android:layout_height="140px"
             android:layout_weight="1"
-            android:background="@drawable/btn_logout" />
+            android:background="@drawable/bottom_btn01_on" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/show_menu"
@@ -52,7 +52,7 @@
             android:layout_width="270px"
             android:layout_height="140px"
             android:layout_weight="1"
-            android:background="@drawable/btn_end" />
+            android:background="@drawable/btn_bottom_btn01" />
 
     </LinearLayout>
 

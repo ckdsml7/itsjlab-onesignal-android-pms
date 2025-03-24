@@ -165,6 +165,18 @@ class MainActivity : AppCompatActivity() {
             finish()
         }
 
+        binding.btnMsg.setOnClickListener {
+            var push = PreferenceUtils.getPush()
+            if (push != "NOUSER"){
+                val sessionToken = PreferenceUtils.getToken()
+                val headers = mapOf("Authorization" to "Bearer $sessionToken")
+                webView.loadUrl(
+                    PreferenceUtils.getUrl() + "/nb/prg_memo_list?token=" + sessionToken + "&code=&id=" + id,
+                    headers
+                )
+            }
+        }
+
         binding.showMenu.setOnClickListener {
             var push = PreferenceUtils.getPush()
             CoroutineScope(Dispatchers.Main).launch {
@@ -176,10 +188,11 @@ class MainActivity : AppCompatActivity() {
 
                     var sigid = OneSignal.User.onesignalId
                     if (sigid != "") PreferenceUtils.setPush(sigid)
-                } else if (push == "NONALARM") {
+                } else if (push == "NONALARM" || push == "") {
+                    OneSignal.login(id)
+                    delay(1000)
                     OneSignal.User.pushSubscription.optIn()
                     Log.d(TAG, "구독 활성화:" + id)
-                    delay(1000)
                     if (OneSignal.User.pushSubscription.optedIn) PreferenceUtils.setPush(OneSignal.User.pushSubscription.optedIn.toString())
                 }
             }

@@ -61,31 +61,12 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        val sigid = OneSignal.User.onesignalId
-        Toast.makeText(this@LoginActivity, "onesignalId: $sigid", Toast.LENGTH_SHORT).show()
+        //val sigid = OneSignal.User.onesignalId
+        //Toast.makeText(this@LoginActivity, "onesignalId: $sigid", Toast.LENGTH_SHORT).show()
 
         binding.btnLogin.setOnClickListener {
             val email = binding.etUserId.text.toString().trim()
             val password = binding.etPassword.text.toString().trim()
-
-            CoroutineScope(Dispatchers.Main).launch {
-                OneSignal.Notifications.requestPermission(true)
-                val permissionGranted = OneSignal.Notifications.permission
-                Log.d(TAG, "푸시 권한 상태: $permissionGranted")
-                delay(500)
-
-                OneSignal.login(email)
-                delay(1000)
-
-                val sigid = OneSignal.User.onesignalId
-                OneSignal.User.addTag("push", "1")
-                Log.d(TAG, "sigid: $sigid")
-                delay(500)
-
-                OneSignal.User.pushSubscription.optIn()
-
-                Log.d(TAG, "로그인 및 푸시 구독 활성화")
-            }
 
             if (email.isNotEmpty() && password.isNotEmpty()) {
                 CoroutineScope(Dispatchers.Main).launch {
@@ -113,35 +94,28 @@ class LoginActivity : AppCompatActivity() {
 
             val mediaType = "application/json; charset=utf-8".toMediaType()
             val requestBody = jsonObject.toString().toRequestBody(mediaType)
+            Toast.makeText(activity, "로그인 중...", Toast.LENGTH_LONG).show()
 
+            var onSignalId: String
             CoroutineScope(Dispatchers.Main).launch {
-                var onSignalId: String
-                var attempts = 0
-                val maxAttempts = 3
 
-                while (attempts < maxAttempts) {
-                    OneSignal.login(userId)
-                    delay(500)
-
-                    Log.d(TAG, "로그인 호출: userId=$userId")
                     onSignalId = OneSignal.User.onesignalId ?: ""
 
-                    Log.d(TAG, "onesignalId 확인 중: $onSignalId (시도: $attempts)")
+                    Log.d(TAG, "onesignalId 확인 중: $onSignalId")
+
+                    proceedWithRequest(activity, userId, strPass, onSignalId)
+
                     if (onSignalId.isNotEmpty()) {
+                        //OneSignal.login(userId)
+                        //delay(500)
+
                         OneSignal.User.addTag("push", "1")
                         OneSignal.User.pushSubscription.optIn()
-
-                        Toast.makeText(activity, "New onSignalId: $onSignalId", Toast.LENGTH_LONG).show()
-                        Log.d(TAG, "onesignalId 생성 성공: $onSignalId")
-
-                        proceedWithRequest(activity, userId, strPass, onSignalId)
-                        return@launch
+                        //Toast.makeText(activity, "New onSignalId: $onSignalId", Toast.LENGTH_LONG).show()
                     }
-                    delay(500)
-                    attempts++
-                }
+                    return@launch
 
-                Log.e(TAG, "onesignalId 생성 실패: 최대 시도 초과")
+                //Log.e(TAG, "onesignalId 생성 실패: 최대 시도 초과")
                 //Toast.makeText(activity, "OneSignal ID가 생성되지 않았습니다.", Toast.LENGTH_SHORT).show()
             }
         } catch (e: Exception) {
@@ -176,29 +150,31 @@ class LoginActivity : AppCompatActivity() {
 
                         // userNickname이 빈 문자열일 경우 로그인 실패 처리
                         if (userNickname.isEmpty()) {
-                            Toast.makeText(activity, "아이디와 비밀번호가 다릅니다.", Toast.LENGTH_LONG).show()
-                            Log.d(TAG, "로그인 실패: 아이디와 비밀번호 불일치")
+                            Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.(1)", Toast.LENGTH_LONG +10).show()
+                            Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
                             return@runOnUiThread // 이후 작업 중단
                         }
+                        else {
+                            // 로그인 성공 시 처리
+                            Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
+                            val returnVal = parts[0].substring(0, parts[0].length)
+                            val userGb = parts[2].substring(0, parts[2].length)
+                            val sessionToken = parts[0].substring(0, parts[0].length)
+                            val push = parts[3].substring(0, parts[3].length)
 
-                        // 로그인 성공 시 처리
-                        Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
-                        val returnVal = parts[0].substring(0, parts[0].length)
-                        val userGb = parts[2].substring(0, parts[2].length)
-                        val sessionToken = parts[0].substring(0, parts[0].length)
-                        val push = parts[3].substring(0, parts[3].length)
+                            PreferenceUtils.setUserId(userId)
+                            PreferenceUtils.setPassword(strPass)
+                            PreferenceUtils.setToken(sessionToken)
+                            PreferenceUtils.setPush(push)
 
-                        PreferenceUtils.setUserId(userId)
-                        PreferenceUtils.setPassword(strPass)
-                        PreferenceUtils.setToken(sessionToken)
-                        PreferenceUtils.setPush(push)
-
-                        val intent = Intent(activity, MainActivity::class.java)
-                        intent.removeExtra("joinmember")
-                        activity.startActivity(intent)
-                        activity.finish()
+                            val intent = Intent(activity, MainActivity::class.java)
+                            intent.removeExtra("joinmember")
+                            activity.startActivity(intent)
+                            activity.finish()
+                        }
                     } else {
-                        Toast.makeText(activity, "아이디와 비밀번호가 다릅니다. ${response.code}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, "아이디와 비밀번호가 다릅니다.(2)", Toast.LENGTH_LONG).show()
+                        return@runOnUiThread // 이후 작업 중단
                     }
                 }
             }
