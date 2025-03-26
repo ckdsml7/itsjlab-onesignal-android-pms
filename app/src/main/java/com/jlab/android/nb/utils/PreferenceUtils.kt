@@ -12,7 +12,7 @@ object PreferenceUtils {
     private const val PREFERENCE_KEY_USER_GB = "PREFERENCE_KEY_USER_GB"
     private const val PREFERENCE_KEY_PASSWORD = "PREFERENCE_KEY_PASSWORD"
     private const val PREFERENCE_KEY_TOKEN = "PREFERENCE_KEY_TOKEN"
-    private const val PREFERENCE_KEY_URLS = "https://192.168.1.51/Code/"
+    private const val PREFERENCE_KEY_URLS = "https://nb.jlab.co.kr/Code/" //"https://192.168.1.51/Code/" //
     private const val PREFERENCE_KEY_PUSH =""
 
     // 초기화 메서드
@@ -34,11 +34,11 @@ object PreferenceUtils {
     }
 
     fun getUrl(): String {
-        return prefs.getString(PREFERENCE_KEY_URLS, "https://192.168.1.51/Code/") ?: ""
+        return prefs.getString(PREFERENCE_KEY_URLS, PREFERENCE_KEY_URLS) ?: ""
     }
 
     fun getApiUrl(): String {
-        return prefs.getString(PREFERENCE_KEY_URLS, "https://192.168.1.51/") ?: ""
+        return prefs.getString(PREFERENCE_KEY_URLS, "https://nb.jlab.co.kr/") ?: ""
     }
 
     fun setFirstInstall(tf: Boolean) {

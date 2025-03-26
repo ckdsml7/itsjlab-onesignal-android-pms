@@ -1,5 +1,6 @@
 package com.jlab.android.nb
 
+import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
 import android.net.http.SslError
@@ -79,17 +80,14 @@ class MainActivity : AppCompatActivity() {
 
         // WebView 초기화
         webView = binding.webView
-
         setupWebView()
 
-        // 데이터 준비
+        // 데이터 준비 (기존 코드 유지)
         val data = listOf(
             listOf("[교육기부]동물 친구들과 함께하는 올림픽 놀이", "1202300014", "서정대학교 산학협력단", "서정대학교", "대화초", "3202300101", "대화초등학교", "김배달", "화,목,", "12:00", "21:23"),
             listOf("6202500250", "michelle99", "120230001432023001012025101102000011", "0110200001", "[교육기부]동물 친구들과 함께하는 올림픽 놀이", "1202300014", "서정대학교 산학협력단", "서정대학교", "대화초", "3202300101", "대화초등학교", "김소연", "화,목,", "12:00", "21:23")
         )
-        // JSON으로 변환
         val jsonData = JSONArray(data.map { JSONArray(it) }).toString()
-        // 스타일이 포함된 HTML 콘텐츠
         val htmlContent = """
         <html>
         <head>
@@ -128,7 +126,7 @@ class MainActivity : AppCompatActivity() {
                     ];
                     cells.forEach(cellData => {
                         const cell = document.createElement('td');
-                        cell.textContent = cellData || '-'; // undefined/null일 경우 대시 표시
+                        cell.textContent = cellData || '-';
                         row.appendChild(cell);
                     });
                     tbody.appendChild(row);
@@ -138,14 +136,14 @@ class MainActivity : AppCompatActivity() {
         </html>
     """.trimIndent()
 
-        // 웹뷰에 로드
+        // 웹뷰에 로드 (주석 처리된 부분 유지)
         //webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
         val sessionToken = PreferenceUtils.getToken()
         val id = PreferenceUtils.getUserId()
 
         // 초기 URL 로드
         val headers = mapOf("Authorization" to "Bearer $sessionToken")
-        val joinMember = intent.getBooleanExtra("joinmember", false)  // Default to false if not found
+        val joinMember = intent.getBooleanExtra("joinmember", false)
         if (joinMember) {
             webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership", headers)
         } else {
@@ -155,9 +153,9 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        // Bridge를 WebView에 연결해주기
-        bridge = CustomBridge(this, webView)
-        webView.addJavascriptInterface(bridge!!, "MyApp")
+        // Bridge 연결
+        //bridge = CustomBridge(this, webView)
+        //webView.addJavascriptInterface(bridge!!, "MyApp")
 
         binding.btnLogout.setOnClickListener {
             PreferenceUtils.clear()
@@ -167,7 +165,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnMsg.setOnClickListener {
             var push = PreferenceUtils.getPush()
-            if (push != "NOUSER"){
+            if (push != "NOUSER") {
                 val sessionToken = PreferenceUtils.getToken()
                 val headers = mapOf("Authorization" to "Bearer $sessionToken")
                 webView.loadUrl(
@@ -184,15 +182,14 @@ class MainActivity : AppCompatActivity() {
                     OneSignal.login(id)
                     delay(1000)
                     OneSignal.User.addTag("push", "1")
-                    Log.d(TAG, "로그인 시도 :" + id)
-
+                    Log.d(TAG, "로그인 시도 :$id")
                     var sigid = OneSignal.User.onesignalId
                     if (sigid != "") PreferenceUtils.setPush(sigid)
                 } else if (push == "NONALARM" || push == "") {
                     OneSignal.login(id)
                     delay(1000)
                     OneSignal.User.pushSubscription.optIn()
-                    Log.d(TAG, "구독 활성화:" + id)
+                    Log.d(TAG, "구독 활성화:$id")
                     if (OneSignal.User.pushSubscription.optedIn) PreferenceUtils.setPush(OneSignal.User.pushSubscription.optedIn.toString())
                 }
             }
@@ -213,8 +210,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnEnd.setOnClickListener {
             val intent = Intent(this, MainActivity::class.java)
             intent.removeExtra("joinmember")
-            finishAffinity()  // 현재 태스크의 모든 액티비티 종료
-            System.exit(0)    // 프로세스 완전 종료
+            finishAffinity()
+            System.exit(0)
         }
     }
 
@@ -225,22 +222,24 @@ class MainActivity : AppCompatActivity() {
     // WebView 설정
     private fun setupWebView() {
         webView.settings.apply {
-            javaScriptEnabled = true // 자바스크립트 활성화
-            domStorageEnabled = true // DOM 스토리지 활성화
-            loadWithOverviewMode = true // 화면 맞춤
-            useWideViewPort = true // 뷰포트 사용
-            builtInZoomControls = true // 줌 컨트롤 활성화
-            displayZoomControls = false // 줌 버튼 숨김
-            allowContentAccess = true   // 웹뷰를 통해 Content URL에 접근할지 여부
-            defaultTextEncodingName = "UTF-8" // 인코딩 설정
-            javaScriptCanOpenWindowsAutomatically = true  // 자바스크립트가 window.open()을 사용 가능
-            cacheMode = WebSettings.LOAD_NO_CACHE // 캐시 설정
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            loadWithOverviewMode = true
+            useWideViewPort = true
+            builtInZoomControls = true
+            displayZoomControls = false
+            allowContentAccess = true
+            defaultTextEncodingName = "UTF-8"
+            javaScriptCanOpenWindowsAutomatically = true // JavaScript의 window.open 허용
+            cacheMode = WebSettings.LOAD_NO_CACHE
+            setSupportMultipleWindows(true) // 팝업창 지원 활성화
+            setSupportZoom(false)
+            domStorageEnabled = true
         }
-        webView.settings.setSupportMultipleWindows(true)  // 새 창 띄우기 허용
+
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.HONEYCOMB) {
             webView.settings.displayZoomControls = false
         }
-        webView.settings.setSupportZoom(false)
 
         // WebViewClient 설정
         webView.webViewClient = object : WebViewClient() {
@@ -273,7 +272,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // WebChromeClient 설정
+        // WebChromeClient 설정 (팝업창 처리 추가)
         webView.webChromeClient = object : WebChromeClient() {
             override fun onJsAlert(
                 view: WebView?,
@@ -281,17 +280,49 @@ class MainActivity : AppCompatActivity() {
                 message: String?,
                 result: JsResult?
             ): Boolean {
-                // JavaScript alert을 안드로이드 AlertDialog로 표시
                 AlertDialog.Builder(this@MainActivity)
                     .setTitle("알림")
                     .setMessage(message)
                     .setPositiveButton("확인") { _, _ ->
-                        result?.confirm() // 확인 버튼 클릭 시 JavaScript에 확인 신호 전달
+                        result?.confirm()
                     }
-                    .setCancelable(false) // 뒤로 가기로 닫히지 않도록 설정
+                    .setCancelable(false)
                     .show()
+                return true
+            }
 
-                return true // 기본 alert 대신 커스텀 UI를 사용했음을 나타냄
+            // 팝업창 처리
+            @SuppressLint("SetJavaScriptEnabled")
+            override fun onCreateWindow(
+                view: WebView?,
+                isDialog: Boolean,
+                isUserGesture: Boolean,
+                resultMsg: android.os.Message?
+            ): Boolean {
+                val newWebView = WebView(this@MainActivity)
+                newWebView.settings.apply {
+                    javaScriptEnabled = true
+                    javaScriptCanOpenWindowsAutomatically = true
+                    setSupportMultipleWindows(true)
+                    domStorageEnabled = true
+                    setSupportMultipleWindows(true)
+                }
+
+                newWebView.webChromeClient = object : WebChromeClient() {
+                    override fun onCloseWindow(window: WebView?) {
+                        window?.destroy()
+                    }
+                }
+
+                val transport = resultMsg?.obj as WebView.WebViewTransport
+                transport.setWebView(newWebView)
+                resultMsg.sendToTarget()
+
+                return true
+            }
+
+            override fun onCloseWindow(window: WebView?) {
+                window?.destroy()
             }
         }
 
@@ -316,7 +347,7 @@ class MainActivity : AppCompatActivity() {
             val onSignalId = OneSignal.User.onesignalId
             OneSignal.User.pushSubscription.optIn()
 
-            val url = "https://192.168.1.51/Code/api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
+            val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
 
             val request = Request.Builder()
                 .url(url)
@@ -374,7 +405,7 @@ class MainActivity : AppCompatActivity() {
             OneSignal.User.pushSubscription.optIn()
             OneSignal.User.addTag("push", "1")
 
-            val url = "https://192.168.1.51/Code/api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
+            val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
             val request = Request.Builder()
                 .url(url)
                 .get()
