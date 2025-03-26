@@ -27,17 +27,11 @@
         app:layout_constraintEnd_toEndOf="parent">
 
         <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnLogout"
-            android:layout_width="270px"
-            android:layout_height="140px"
-            android:layout_weight="1"
-            android:background="@drawable/bottom_btn01_on" />
-
-        <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/show_menu"
             android:layout_width="270px"
             android:layout_height="140px"
             android:layout_weight="1"
+            android:contentDescription="Enter How Much Cookies You Want"
             android:background="@drawable/btn_home" />
 
         <androidx.appcompat.widget.AppCompatButton
@@ -45,14 +39,25 @@
             android:layout_width="270px"
             android:layout_height="140px"
             android:layout_weight="1"
+            android:contentDescription="Enter How Much Cookies You Want"
             android:background="@drawable/btn_end" />
+
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnLogout"
+            android:layout_width="270px"
+            android:layout_height="140px"
+            android:layout_weight="1"
+            android:background="@drawable/bottom_btn_03"
+            android:contentDescription="Enter How Much Cookies You Want" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnEnd"
             android:layout_width="270px"
             android:layout_height="140px"
             android:layout_weight="1"
-            android:background="@drawable/btn_bottom_btn01" />
+            android:contentDescription="Enter How Much Cookies You Want"
+            android:background="@drawable/bottom_btn_04" />
 
     </LinearLayout>
 

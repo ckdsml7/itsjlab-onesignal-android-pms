@@ -82,10 +82,10 @@
                         android:id="@+id/etPassword"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:background="@drawable/button_all_round"
                         android:layout_gravity="center_vertical"
                         android:layout_marginLeft="15dp"
                         android:layout_marginRight="15dp"
+                        android:background="@drawable/button_all_round"
                         android:hint="PW"
                         android:imeOptions="actionNext|flagNoExtractUi"
                         android:inputType="textPassword"
@@ -103,7 +103,7 @@
 
                 <androidx.appcompat.widget.AppCompatButton
                     android:id="@+id/btnLogin"
-                    android:layout_width="320dp"
+                    android:layout_width="match_parent"
                     android:layout_height="53dp"
                     android:layout_marginLeft="15dp"
                     android:layout_marginRight="15dp"
