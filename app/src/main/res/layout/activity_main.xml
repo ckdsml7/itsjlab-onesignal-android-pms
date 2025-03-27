@@ -44,7 +44,7 @@
             android:contentDescription="Enter How Much Cookies You Want" />
 
         <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnLogout"
+            android:id="@+id/btnMap"
             android:layout_width="270px"
             android:layout_height="140px"
             android:layout_weight="1"

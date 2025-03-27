@@ -94,7 +94,7 @@ class LoginActivity : AppCompatActivity() {
 
             val mediaType = "application/json; charset=utf-8".toMediaType()
             val requestBody = jsonObject.toString().toRequestBody(mediaType)
-            Toast.makeText(activity, "로그인 중...", Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, "로그인 중...", Toast.LENGTH_SHORT).show()
 
             var onSignalId: String
             CoroutineScope(Dispatchers.Main).launch {
@@ -150,7 +150,7 @@ class LoginActivity : AppCompatActivity() {
 
                         // userNickname이 빈 문자열일 경우 로그인 실패 처리
                         if (userNickname.isEmpty()) {
-                            Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.(1)", Toast.LENGTH_LONG +10).show()
+                            Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.(1)", Toast.LENGTH_LONG).show()
                             Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
                             return@runOnUiThread // 이후 작업 중단
                         }
