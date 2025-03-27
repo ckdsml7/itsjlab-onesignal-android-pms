@@ -31,17 +31,17 @@
             android:layout_width="270px"
             android:layout_height="140px"
             android:layout_weight="1"
-            android:contentDescription="Enter How Much Cookies You Want"
-            android:background="@drawable/btn_home" />
+            android:background="@drawable/bottom_btn_01_on"
+            android:contentDescription="Enter How Much Cookies You Want" />
+
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnMsg"
             android:layout_width="270px"
             android:layout_height="140px"
             android:layout_weight="1"
-            android:contentDescription="Enter How Much Cookies You Want"
-            android:background="@drawable/btn_end" />
-
+            android:background="@drawable/bottom_btn_02"
+            android:contentDescription="Enter How Much Cookies You Want" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnLogout"
