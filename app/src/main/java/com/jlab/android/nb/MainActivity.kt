@@ -157,10 +157,19 @@ class MainActivity : AppCompatActivity() {
         //bridge = CustomBridge(this, webView)
         //webView.addJavascriptInterface(bridge!!, "MyApp")
 
-        binding.btnLogout.setOnClickListener {
-            PreferenceUtils.clear()
-            startActivity(Intent(this, LoginActivity::class.java))
-            finish()
+
+//        binding.btnLogout.setOnClickListener {
+//            PreferenceUtils.clear()
+//            startActivity(Intent(this, LoginActivity::class.java))
+//            finish()
+//        }
+
+        binding.btnMap.setOnClickListener {
+            val sessionToken = PreferenceUtils.getToken()
+            val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            webView.loadUrl(
+                PreferenceUtils.getUrl() + "/NB/prg_mapping?token=" + sessionToken + "&id=" + id, headers
+            )
         }
 
         binding.btnMsg.setOnClickListener {
@@ -208,10 +217,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnEnd.setOnClickListener {
-            val intent = Intent(this, MainActivity::class.java)
-            intent.removeExtra("joinmember")
-            finishAffinity()
-            System.exit(0)
+//            val intent = Intent(this, MainActivity::class.java)
+//            intent.removeExtra("joinmember")
+//            finishAffinity()
+//            System.exit(0)
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
         }
     }
 
