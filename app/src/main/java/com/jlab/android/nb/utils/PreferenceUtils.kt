@@ -12,8 +12,9 @@ object PreferenceUtils {
     private const val PREFERENCE_KEY_USER_GB = "PREFERENCE_KEY_USER_GB"
     private const val PREFERENCE_KEY_PASSWORD = "PREFERENCE_KEY_PASSWORD"
     private const val PREFERENCE_KEY_TOKEN = "PREFERENCE_KEY_TOKEN"
-    private const val PREFERENCE_KEY_URLS = "https://nb.jlab.co.kr/Code/" //"https://192.168.1.51/Code/" //
-    private const val PREFERENCE_KEY_PUSH =""
+    private const val PREFERENCE_KEY_URLS = "https://192.168.1.51/Code/" //"https://nb.jlab.co.kr/Code/" //
+    private const val PREFERENCE_KEY_PUSH = "PREFERENCE_KEY_PUSH"
+    private const val PREFERENCE_KEY_USER_NAME ="PREFERENCE_KEY_USER_NAME"
 
     // 초기화 메서드
     fun init(context: Context) {
@@ -73,8 +74,20 @@ object PreferenceUtils {
             .apply()
     }
 
+    fun getUserGb(): String {
+        return prefs.getString(PREFERENCE_KEY_USER_GB, "") ?: ""
+    }
+
     fun getUserId(): String {
         return prefs.getString(PREFERENCE_KEY_USER_ID, "") ?: ""
+    }
+
+    fun getUserName(): String {
+        return prefs.getString(PREFERENCE_KEY_USER_NAME, "") ?: ""
+    }
+
+    fun setUserName(userName: String) {
+        prefs.edit().putString(PREFERENCE_KEY_USER_NAME, userName).apply()
     }
 
     fun getPassword(): String {
@@ -96,9 +109,9 @@ object PreferenceUtils {
         return prefs.getString(PREFERENCE_KEY_TOKEN, "")
     }
 
-    fun setPush(token: String?) {
+    fun setPush(push: String?) {
         prefs.edit()
-            .putString(PREFERENCE_KEY_PUSH, token)
+            .putString(PREFERENCE_KEY_PUSH, push)
             .apply()
     }
 

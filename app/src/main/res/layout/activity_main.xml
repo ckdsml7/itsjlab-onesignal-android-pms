@@ -28,36 +28,47 @@
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/show_menu"
-            android:layout_width="270px"
+            android:layout_width="0dp"
             android:layout_height="140px"
             android:layout_weight="1"
             android:background="@drawable/bottom_btn_01_on"
-            android:contentDescription="Enter How Much Cookies You Want" />
-
+            android:contentDescription="메뉴 보기" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnMsg"
-            android:layout_width="270px"
+            android:layout_width="0dp"
             android:layout_height="140px"
             android:layout_weight="1"
             android:background="@drawable/bottom_btn_02"
-            android:contentDescription="Enter How Much Cookies You Want" />
+            android:contentDescription="메시지" />
 
+        <!-- btnMap (logged in) -->
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnMap"
-            android:layout_width="270px"
+            android:layout_width="10dp"
             android:layout_height="140px"
             android:layout_weight="1"
             android:background="@drawable/bottom_btn_03"
-            android:contentDescription="Enter How Much Cookies You Want" />
+            android:contentDescription="지도"
+            android:visibility="visible" />
+
+        <!-- btnFind (not logged in) -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnFind"
+            android:layout_width="0dp"
+            android:layout_height="140px"
+            android:layout_weight="1"
+            android:background="@drawable/btn_end"
+            android:contentDescription="찾기"
+            android:visibility="gone" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnEnd"
-            android:layout_width="270px"
+            android:layout_width="0dp"
             android:layout_height="140px"
             android:layout_weight="1"
-            android:contentDescription="Enter How Much Cookies You Want"
-            android:background="@drawable/bottom_btn_04" />
+            android:background="@drawable/bottom_btn_04"
+            android:contentDescription="종료" />
 
     </LinearLayout>
 
