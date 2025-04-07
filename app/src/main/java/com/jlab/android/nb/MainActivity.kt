@@ -1,12 +1,15 @@
 package com.jlab.android.nb
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
 import android.util.Log
 import android.view.View
 import android.webkit.JsResult
@@ -20,7 +23,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
 import com.jlab.android.nb.databinding.ActivityMainBinding
+import com.jlab.android.nb.utils.FileProviderSupport
 import com.jlab.android.nb.utils.PreferenceUtils
 import com.onesignal.OneSignal
 import kotlinx.coroutines.CoroutineScope
@@ -36,17 +41,17 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.io.IOException
+import java.net.URL
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
-import androidx.core.content.FileProvider
-import java.io.File
-import java.io.FileOutputStream
-import java.net.URL
 
 class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivity.Log"
@@ -290,6 +295,92 @@ class MainActivity : AppCompatActivity() {
                     return true
                 }
 
+                /* OZViewer */
+                var fileName = ""
+                var exportData = ""
+                var isSuccess: Boolean = false
+                if(
+                    url.indexOf("?getSchedulerPrint=ozwebview") != -1 ||
+                            url.indexOf("?getSchedulerExport=ozwebview") != -1
+                ) {
+                    //for, print_exportfrom=scheduler/server, use_form_method_get=true
+                    try {
+                        val intent = Intent()
+                        intent.setAction(Intent.ACTION_VIEW)
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        intent.setDataAndType(Uri.parse(url), "application/pdf")
+                        applicationContext.startActivity(intent)
+
+                        return true
+                    } catch (e: java.lang.Exception) {
+                    }
+                    return false
+                } else {
+                    val arr: Array<String> =
+                        url.split(";".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
+
+                    if (arr.size != 3) {
+                        return false
+                    }
+
+                    fileName = arr[1].replace("ozexport=".toRegex(), "")
+                    exportData = arr[2]
+                    if (fileName == "ozprint") {
+                        fileName = fileName + ".pdf"
+                    }
+                    val path = getExternalFilesDir(null).toString()
+                    fileName = "$path/$fileName"
+                }
+
+                val pdfAsBytes = Base64.decode(exportData.replace("base64,".toRegex(), ""), 0)
+                val filePath = File(fileName)
+                var os: FileOutputStream? = null
+                try {
+                    if (!filePath.exists()) {
+                        filePath.createNewFile()
+                    }
+
+                    os = FileOutputStream(filePath, true)
+                } catch (e: FileNotFoundException) {
+                    e.printStackTrace()
+                } catch (e: IOException) {
+                    e.printStackTrace()
+                }
+                try {
+                    os!!.write(pdfAsBytes)
+                    os.close()
+
+                    isSuccess = true
+                } catch (e: IOException) {
+                    e.printStackTrace()
+                }
+
+                if (fileName.indexOf("ozprint.pdf") != -1) {
+                    //예제에서는 인쇄 시, Intent로 띄우고 있지만, 상황에 맞게 수정하여 사용하면 됩니다.
+
+                    var uri: Uri? = null
+                    uri = if (Build.VERSION.SDK_INT >= 29) {
+                        FileProviderSupport.getUriForFileSimpleFile(applicationContext, filePath)
+                    } else {
+                        Uri.fromFile(filePath)
+                    }
+
+                    val intent = Intent()
+                    intent.setAction(Intent.ACTION_VIEW)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+                    intent.setDataAndType(uri, "application/pdf")
+                    applicationContext.startActivity(intent)
+                }
+
+                if (isSuccess) {
+                    Toast.makeText(applicationContext, "$fileName 파일이 저장되었습니다.", Toast.LENGTH_SHORT)
+                        .show()
+                    return true
+                }
+
+
                 // 기타 링크를 외부 브라우저에서 열기
                 if (request.isForMainFrame && !url.startsWith(PreferenceUtils.getUrl())) {
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -437,6 +528,29 @@ class MainActivity : AppCompatActivity() {
             webView.goBack()
         } else {
             super.onBackPressed()
+        }
+    }
+
+    private fun checkPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) { // 마시멜로우 버전과 같거나 이상이라면
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+            ) {
+                if (shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+                    Toast.makeText(this, "외부 저장소 사용을 위해 읽기/쓰기 필요", Toast.LENGTH_SHORT).show()
+                }
+
+                requestPermissions(
+                    arrayOf(
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                        Manifest.permission.READ_EXTERNAL_STORAGE,
+                        Manifest.permission.CAMERA
+                    ),
+                    3
+                ) //마지막 인자는 체크해야될 권한 갯수
+            } else {
+                Toast.makeText(this, "권한 승인되었음", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
