@@ -4,29 +4,20 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.text.TextUtils
 import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.jlab.android.nb.databinding.ActivitySplashBinding
 import com.jlab.android.nb.utils.PreferenceUtils
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import okhttp3.Call
-import okhttp3.Callback
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
+import okhttp3.*
 import java.io.IOException
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
-import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
+import java.util.concurrent.TimeUnit
 
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : AppCompatActivity() {
@@ -35,71 +26,36 @@ class SplashActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        //setContentView(R.layout.activity_splash)
-
         binding = ActivitySplashBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         binding.btHome2.animate().alpha(1f).setDuration(1000).start()
 
-        //PublicGlobals.getInstance().setUrl("http://192.168.1.145/UniChat/");
-        //PublicGlobals.getInstance().setUrl("https://192.168.1.51/Code/");
-        //PublicGlobals.getInstance().setUrl("http://cnc.jlab.co.kr/UniChat/");
-        //PublicGlobals.getInstance().setUrl("https://dbae.kcn.ac.kr/UniChat/");
-
         // PreferenceManager 초기화
-         PreferenceUtils.init(this)
+        PreferenceUtils.init(this)
 
-        val userId: String = PreferenceUtils.getUserId()
-        val password: String = PreferenceUtils.getPassword()
-        val sessionToken: String = PreferenceUtils.getToken().toString()
+        val userId = PreferenceUtils.getUserId()
+        val password = PreferenceUtils.getPassword()
+        val sessionToken = PreferenceUtils.getToken().toString()
 
         PreferenceUtils.setConnected(false)
-        // Bearer 토큰인지 확인
-        if (sessionToken.split(".").size != 3) {
-            PreferenceUtils.setToken("")
-        }
-        else {
-            CoroutineScope(Dispatchers.Main).launch {
-                proceedWithRequest(this@SplashActivity, userId, password, "")
-                return@launch
-            }
-        }
 
-        // 첫 설치 시 로그인으로
+        // 첫 설치 시 로그인 화면으로
         if (PreferenceUtils.isFirstInstall()) {
-            PreferenceUtils.setConnected(false)
-            PreferenceUtils.setFirstInstall(false) // 첫 설치 플래그 업데이트
+            PreferenceUtils.setFirstInstall(false)
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
         }
 
-        //Log.e("sessionToken2", sessionToken);
+        // 저장된 userId와 password가 있으면 자동 로그인 시도
         if (!TextUtils.isEmpty(userId) && !TextUtils.isEmpty(password)) {
-            //Log.e("login::", user.getUserId());
-            // 일정 시간(예: 2초) 후에 LoginActivity로 이동
-            Handler(Looper.getMainLooper()).postDelayed({
-                val intent = Intent(this, LoginActivity::class.java)
-                startActivity(getNextIntent())
-                finish()
-            }, 2000) // 2000ms = 2초
-
+            proceedWithRequest(this, userId, password, "")
         } else {
-            Handler(Looper.getMainLooper()).postDelayed({
-                val intent = Intent(this, LoginActivity::class.java)
-                startActivity(getNextIntent())
-                finish()
-            }, 2000) // 2000ms = 2초
-
+            // 저장된 정보가 없으면 LoginActivity로 이동
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
         }
-    }
-
-    private fun getNextIntent(): Intent {
-        if (PreferenceUtils.getConnected()) {
-            val intent = Intent(this@SplashActivity, MainActivity::class.java)
-            intent.putExtra("joinmember", false)
-            return intent
-        }
-
-        return Intent(this@SplashActivity, LoginActivity::class.java)
     }
 
     private val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
@@ -137,7 +93,9 @@ class SplashActivity : AppCompatActivity() {
             override fun onFailure(call: Call, e: IOException) {
                 Log.e(TAG, "GET 요청 실패", e)
                 runOnUiThread {
-                    Toast.makeText(activity, "GET 요청 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, "서버 연결 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                    startActivity(Intent(activity, LoginActivity::class.java))
+                    finish()
                 }
             }
 
@@ -150,26 +108,31 @@ class SplashActivity : AppCompatActivity() {
                         val parts = responseBody.split(",")
                         val userNickname = parts[1].substring(0, parts[1].length)
 
-                        // userNickname이 빈 문자열일 경우 로그인 실패 처리
                         if (userNickname.isEmpty()) {
-                            Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.(1)", Toast.LENGTH_LONG).show()
-                            Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
-                            return@runOnUiThread // 이후 작업 중단
+                            Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.", Toast.LENGTH_LONG).show()
+                            startActivity(Intent(activity, LoginActivity::class.java))
+                            finish()
+                            return@runOnUiThread
                         }
-                        else {
-                            // 로그인 성공 시 처리
-                            Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
-                            val sessionToken = parts[0].substring(0, parts[0].length)
-                            //val userName = parts[1].substring(0, parts[1].length)
-                            val userGb = parts[2].substring(0, parts[2].length)
-                            val push = parts[3].substring(0, parts[3].length)
 
-                            if(push == "AndroidPush_ALARM" || push == "AndroidPush_NONALARM" )
-                              PreferenceUtils.setConnected(true)
-                        }
+                        // 로그인 성공 시 처리
+                        Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
+                        val sessionToken = parts[0].substring(0, parts[0].length)
+                        val userGb = parts[2].substring(0, parts[2].length)
+                        val push = parts[3].substring(0, parts[3].length)
+
+                        PreferenceUtils.setToken(sessionToken)
+                        PreferenceUtils.setConnected(true)
+
+                        // MainActivity로 이동
+                        val intent = Intent(activity, MainActivity::class.java)
+                        intent.putExtra("joinmember", false)
+                        startActivity(intent)
+                        finish()
                     } else {
-                        Toast.makeText(activity, "아이디와 비밀번호가 다릅니다.(2)", Toast.LENGTH_LONG).show()
-                        return@runOnUiThread // 이후 작업 중단
+                        Toast.makeText(activity, "아이디와 비밀번호가 다릅니다.", Toast.LENGTH_LONG).show()
+                        startActivity(Intent(activity, LoginActivity::class.java))
+                        finish()
                     }
                 }
             }
