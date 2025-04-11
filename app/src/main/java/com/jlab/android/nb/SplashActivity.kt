@@ -8,8 +8,11 @@ import android.text.TextUtils
 import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import com.jlab.android.nb.LoginActivity
+import com.jlab.android.nb.MainActivity
 import com.jlab.android.nb.databinding.ActivitySplashBinding
 import com.jlab.android.nb.utils.PreferenceUtils
+import com.onesignal.OneSignal
 import okhttp3.*
 import java.io.IOException
 import java.security.SecureRandom
@@ -21,7 +24,7 @@ import java.util.concurrent.TimeUnit
 
 @SuppressLint("CustomSplashScreen")
 class SplashActivity : AppCompatActivity() {
-    private val TAG = "SplashActivity"
+    private val TAG = "SplashActivity.Log"
     private lateinit var binding: ActivitySplashBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,13 +119,15 @@ class SplashActivity : AppCompatActivity() {
                         }
 
                         // 로그인 성공 시 처리
-                        Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
                         val sessionToken = parts[0].substring(0, parts[0].length)
                         val userGb = parts[2].substring(0, parts[2].length)
                         val push = parts[3].substring(0, parts[3].length)
 
                         PreferenceUtils.setToken(sessionToken)
                         PreferenceUtils.setConnected(true)
+
+                        val onSignalId = OneSignal.User.onesignalId
+                        Log.d(TAG, "onSignalId: $onSignalId")
 
                         // MainActivity로 이동
                         val intent = Intent(activity, MainActivity::class.java)

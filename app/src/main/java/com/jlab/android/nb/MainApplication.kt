@@ -18,6 +18,7 @@ class MainApplication : Application() {
         // NOTE: It's recommended to use a OneSignal In-App Message to prompt instead.
         CoroutineScope(Dispatchers.IO).launch {
             OneSignal.Notifications.requestPermission(false)
+            return@launch
         }
     }
 }

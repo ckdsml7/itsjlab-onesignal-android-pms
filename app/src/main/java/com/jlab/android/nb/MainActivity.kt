@@ -24,6 +24,7 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import com.jlab.android.nb.SplashActivity
 import com.jlab.android.nb.databinding.ActivityMainBinding
 import com.jlab.android.nb.utils.FileProviderSupport
 import com.jlab.android.nb.utils.PreferenceUtils
@@ -89,33 +90,10 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+
         val sessionToken = PreferenceUtils.getToken()
         val id = PreferenceUtils.getUserId()
         val push = PreferenceUtils.getPush()
-
-        Log.d(TAG, "onesignalId: ${OneSignal.User.onesignalId}")
-
-        val onSignalId = OneSignal.User.onesignalId
-        Toast.makeText(this@MainActivity, "onesignalId: $onSignalId", Toast.LENGTH_SHORT).show()
-
-        CoroutineScope(Dispatchers.Main).launch {
-            if (push == "NOUSER") {
-                OneSignal.login(id)
-                delay(1000)
-                OneSignal.User.addTag("push", "1")
-                Log.d(TAG, "로그인 시도 :$id")
-                val sigid = OneSignal.User.onesignalId
-                if (sigid != "") PreferenceUtils.setPush(sigid)
-            } else if (push != null) {
-                if (push.contains("AndroidPush_NONALARM")) {
-                    OneSignal.login(id)
-                    delay(1000)
-                    OneSignal.User.addTag("push", "1")
-                    OneSignal.User.pushSubscription.optIn()
-                    Log.d(TAG, "구독 활성화:$id")
-                }
-            }
-        }
 
         val btnMap = binding.btnMap
         val btnFind = binding.btnFind
@@ -188,20 +166,17 @@ class MainActivity : AppCompatActivity() {
     """.trimIndent()
 
         // 초기 URL 로드
-        val headers = mapOf("Authorization" to "Bearer $sessionToken")
         val joinMember = intent.getBooleanExtra("joinmember", false)
         if (joinMember) {
-            webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership", headers)
+            webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
         } else {
             webView.loadUrl(
-                PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id",
-                headers
+                PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
             )
         }
 
         // 버튼 리스너 (기존 코드 유지)
         binding.btnMap.setOnClickListener {
-            val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             webView.loadUrl(
                 PreferenceUtils.getUrl() + "/NB/prg_mapping?token=$sessionToken&id=$id",
@@ -230,6 +205,30 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.showMenu.setOnClickListener {
+            val onSignalId = OneSignal.User.onesignalId
+            Toast.makeText(this@MainActivity, "onesignalId: $onSignalId", Toast.LENGTH_SHORT).show()
+            Log.d(TAG, "(Main)onesignalId: $onSignalId")
+
+            CoroutineScope(Dispatchers.Main).launch {
+                if (push == "NOUSER") {
+                    OneSignal.login(id)
+                    delay(1000)
+                    OneSignal.User.addTag("push", "1")
+                    Log.d(TAG, "로그인 시도 :$id")
+                    val sigid = OneSignal.User.onesignalId
+                    if (sigid != "") PreferenceUtils.setPush(sigid)
+                } else if (push != null) {
+                    if (!push.contains("AndroidPush_ALARM")) {
+                        OneSignal.login(id)
+                        delay(500)
+                        OneSignal.User.addTag("push", "1")
+                        delay(500)
+                        OneSignal.User.pushSubscription.optIn()
+                        Log.d(TAG, "구독 활성화:$id")
+                    }
+                }
+            }
+
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             val joinMember = intent.getBooleanExtra("joinmember", false)
@@ -244,6 +243,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnEnd.setOnClickListener {
+            PreferenceUtils.clear()
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
@@ -301,7 +301,7 @@ class MainActivity : AppCompatActivity() {
                 var isSuccess: Boolean = false
                 if(
                     url.indexOf("?getSchedulerPrint=ozwebview") != -1 ||
-                            url.indexOf("?getSchedulerExport=ozwebview") != -1
+                    url.indexOf("?getSchedulerExport=ozwebview") != -1
                 ) {
                     //for, print_exportfrom=scheduler/server, use_form_method_get=true
                     try {
@@ -429,7 +429,7 @@ class MainActivity : AppCompatActivity() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val sessionToken = PreferenceUtils.getToken()
                 if (sessionToken.isNullOrEmpty()) {
-                    Log.e(TAG, "Session Token is null or empty")
+                    //Log.e(TAG, "Session Token is null or empty")
                     return null
                 }
                 //request.requestHeaders["Authorization"] = "Bearer $sessionToken"
@@ -439,6 +439,9 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 Log.d(TAG, "Page loaded: $url")
+
+                if(OneSignal.Notifications.permission == true && OneSignal.User.pushSubscription.optedIn == false)
+                    OneSignal.User.pushSubscription.optIn()
             }
 
             override fun onReceivedError(
@@ -514,12 +517,6 @@ class MainActivity : AppCompatActivity() {
             override fun onCloseWindow(window: WebView?) {
                 window?.destroy()
             }
-        }
-
-        val sessionToken = PreferenceUtils.getToken()
-        if (sessionToken.isNullOrEmpty()) {
-            Log.e(TAG, "Initial token is null")
-            return
         }
     }
 
