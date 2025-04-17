@@ -2,6 +2,7 @@ package com.jlab.android.nb
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -167,39 +168,34 @@ class MainActivity : AppCompatActivity() {
     """.trimIndent()
 
         CoroutineScope(Dispatchers.Main).launch {
+            // onesignalId 대기
+            delay(1000) // SDK 초기화 및 onesignalId 생성 대기
             val onSignalId = OneSignal.User.onesignalId
-
             Toast.makeText(
                 this@MainActivity,
                 "onesignalId: $onSignalId, id:$id",
                 Toast.LENGTH_SHORT
             ).show()
-            Log.d(TAG, "(Login)onesignalId:$onSignalId, id:$id")
+            Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
 
             if (onSignalId.isNotEmpty()) {
-                delay(500)
-                OneSignal.login(id);
-                delay(500)
-                OneSignal.User.addTag("push", "1")
-                delay(500)
-
-                Log.d(TAG, "onesignalId 확인 중: $onSignalId")
+                OneSignal.login(id)
+                delay(500) // login 완료 대기
                 OneSignal.User.pushSubscription.optIn()
+                delay(100) // optIn 완료 대기
+                val optin = OneSignal.User.pushSubscription.optedIn
+                Log.d(TAG, "onesignalId 확인 중: $onSignalId , push: $optin ")
             }
-            else{
-                OneSignal.User.pushSubscription.optOut()
-                Log.d(TAG, "optOut!!!")
-            }
-        }
 
-        // 초기 URL 로드
-        val joinMember = intent.getBooleanExtra("joinmember", false)
-        if (joinMember) {
-            webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
-        } else {
-            webView.loadUrl(
-                PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
-            )
+            // 초기 URL 로드
+            val joinMember = intent.getBooleanExtra("joinmember", false)
+            if (joinMember) {
+                webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
+            } else {
+                webView.loadUrl(
+                    PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
+                )
+            }
         }
 
         // 버튼 리스너 (기존 코드 유지)
@@ -249,7 +245,6 @@ class MainActivity : AppCompatActivity() {
                 val onSignalId = OneSignal.User.onesignalId
                 Log.d(TAG, "push:$push , onSignalId: $onSignalId")
                 if (push == "NOUSER" || push == "NONALARM") {
-
                     OneSignal.login(id)
                     delay(500)
                     OneSignal.User.addTag("push", "1")
@@ -263,7 +258,9 @@ class MainActivity : AppCompatActivity() {
                         "onesignalId: $onSignalId, id:$id",
                         Toast.LENGTH_SHORT
                     ).show()
-                    Log.d(TAG, "(Login)onesignalId:$onSignalId, id:$id")
+                    Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
+
+                   // proceedWithRequest(this@MainActivity, id, PreferenceUtils.getPassword() , onSignalId)
                 }
                 else if (push != null) {
                     if (!push.contains("AndroidPush_NOALARM")) {
@@ -273,6 +270,8 @@ class MainActivity : AppCompatActivity() {
                         delay(500)
                         OneSignal.User.pushSubscription.optIn()
                         Log.d(TAG, "구독 활성화:$id")
+
+                      //  proceedWithRequest(this@MainActivity, id, PreferenceUtils.getPassword() , onSignalId)
                     }
                 }
             }
@@ -282,6 +281,61 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
+    }
+
+    private fun proceedWithRequest(activity: Activity, userId: String, strPass: String, onSignalId: String) {
+        val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
+        val request = Request.Builder()
+            .url(url)
+            .get()
+            .addHeader("Authorization", "Bearer YOUR_TOKEN")
+            .build()
+
+        client.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                Log.e(TAG, "GET 요청 실패", e)
+                runOnUiThread {
+                    Toast.makeText(activity, "GET 요청 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val responseBody = response.body?.string()
+                Log.d(TAG, "GET 응답: $responseBody")
+
+                runOnUiThread {
+                    if (response.isSuccessful && responseBody != null) {
+                        val parts = responseBody.split(",")
+                        val userNickname = parts[1].substring(0, parts[1].length)
+
+                        if (userNickname.isEmpty()) {
+                            Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.(1)", Toast.LENGTH_LONG).show()
+                            Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
+                            return@runOnUiThread
+                        } else {
+                            Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
+                            val sessionToken = parts[0].substring(0, parts[0].length)
+                            val userGb = parts[2].substring(0, parts[2].length)
+                            val push = parts[3].substring(0, parts[3].length)
+
+                            PreferenceUtils.setUserId(userId)
+                            PreferenceUtils.setPassword(strPass)
+                            PreferenceUtils.setToken(sessionToken)
+                            PreferenceUtils.setPush(push)
+                            PreferenceUtils.setUserGb(userGb)
+
+                            val intent = Intent(activity, MainActivity::class.java)
+                            intent.removeExtra("joinmember")
+                            activity.startActivity(intent)
+                            activity.finish()
+                        }
+                    } else {
+                        Toast.makeText(activity, "아이디와 비밀번호가 다릅니다.(2)", Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                }
+            }
+        })
     }
 
     override fun onResume() {

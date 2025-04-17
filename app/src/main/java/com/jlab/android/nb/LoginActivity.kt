@@ -87,8 +87,7 @@ class LoginActivity : AppCompatActivity() {
                 }
             }
             if (email.isNotEmpty() && password.isNotEmpty()) {
-                val onSignalId = OneSignal.User.onesignalId
-                makeGetRequest(this@LoginActivity, email, password, onSignalId)
+                makeGetRequest(this@LoginActivity, email, password)
             } else {
                 Toast.makeText(this, "이메일, 비밀번호, 학교를 입력하세요.", Toast.LENGTH_SHORT).show()
             }
@@ -115,16 +114,18 @@ class LoginActivity : AppCompatActivity() {
     }
 
     @SuppressLint("SuspiciousIndentation")
-    private fun makeGetRequest(activity: Activity, userId: String, strPass: String, onSignalId: String) {
+    private fun makeGetRequest(activity: Activity, userId: String, strPass: String) {
         try {
             val jsonObject = JSONObject().apply {
                 put("key1", "value1")
                 put("key2", "value2")
             }
 
+            val onSignalId = OneSignal.User.onesignalId
+
             val mediaType = "application/json; charset=utf-8".toMediaType()
             val requestBody = jsonObject.toString().toRequestBody(mediaType)
-            Toast.makeText(activity, "로그인 중...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "로그인 중... $onSignalId", Toast.LENGTH_SHORT).show()
 
             CoroutineScope(Dispatchers.Main).launch {
 
