@@ -24,6 +24,7 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import com.jlab.android.nb.LoginActivity
 import com.jlab.android.nb.SplashActivity
 import com.jlab.android.nb.databinding.ActivityMainBinding
 import com.jlab.android.nb.utils.FileProviderSupport
@@ -165,6 +166,32 @@ class MainActivity : AppCompatActivity() {
         </html>
     """.trimIndent()
 
+        CoroutineScope(Dispatchers.Main).launch {
+            val onSignalId = OneSignal.User.onesignalId
+
+            Toast.makeText(
+                this@MainActivity,
+                "onesignalId: $onSignalId, id:$id",
+                Toast.LENGTH_SHORT
+            ).show()
+            Log.d(TAG, "(Login)onesignalId:$onSignalId, id:$id")
+
+            if (onSignalId.isNotEmpty()) {
+                delay(500)
+                OneSignal.login(id);
+                delay(500)
+                OneSignal.User.addTag("push", "1")
+                delay(500)
+
+                Log.d(TAG, "onesignalId 확인 중: $onSignalId")
+                OneSignal.User.pushSubscription.optIn()
+            }
+            else{
+                OneSignal.User.pushSubscription.optOut()
+                Log.d(TAG, "optOut!!!")
+            }
+        }
+
         // 초기 URL 로드
         val joinMember = intent.getBooleanExtra("joinmember", false)
         if (joinMember) {
@@ -205,29 +232,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.showMenu.setOnClickListener {
-            val onSignalId = OneSignal.User.onesignalId
-            Toast.makeText(this@MainActivity, "onesignalId: $onSignalId", Toast.LENGTH_SHORT).show()
-            Log.d(TAG, "(Main)onesignalId: $onSignalId")
-
-            CoroutineScope(Dispatchers.Main).launch {
-                if (push == "NOUSER") {
-                    OneSignal.login(id)
-                    delay(1000)
-                    OneSignal.User.addTag("push", "1")
-                    Log.d(TAG, "로그인 시도 :$id")
-                    val sigid = OneSignal.User.onesignalId
-                    if (sigid != "") PreferenceUtils.setPush(sigid)
-                } else if (push != null) {
-                    if (!push.contains("AndroidPush_ALARM")) {
-                        OneSignal.login(id)
-                        delay(500)
-                        OneSignal.User.addTag("push", "1")
-                        delay(500)
-                        OneSignal.User.pushSubscription.optIn()
-                        Log.d(TAG, "구독 활성화:$id")
-                    }
-                }
-            }
 
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
@@ -240,10 +244,41 @@ class MainActivity : AppCompatActivity() {
                     headers
                 )
             }
+
+            CoroutineScope(Dispatchers.Main).launch {
+                val onSignalId = OneSignal.User.onesignalId
+                Log.d(TAG, "push:$push , onSignalId: $onSignalId")
+                if (push == "NOUSER" || push == "NONALARM") {
+
+                    OneSignal.login(id)
+                    delay(500)
+                    OneSignal.User.addTag("push", "1")
+                    Log.d(TAG, "로그인 시도 :$id")
+                    delay(500)
+                    OneSignal.User.pushSubscription.optIn()
+                    delay(500)
+
+                    Toast.makeText(
+                        this@MainActivity,
+                        "onesignalId: $onSignalId, id:$id",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    Log.d(TAG, "(Login)onesignalId:$onSignalId, id:$id")
+                }
+                else if (push != null) {
+                    if (!push.contains("AndroidPush_NOALARM")) {
+                        OneSignal.login(id)
+                        delay(500)
+                        OneSignal.User.addTag("push", "1")
+                        delay(500)
+                        OneSignal.User.pushSubscription.optIn()
+                        Log.d(TAG, "구독 활성화:$id")
+                    }
+                }
+            }
         }
 
         binding.btnEnd.setOnClickListener {
-            PreferenceUtils.clear()
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }

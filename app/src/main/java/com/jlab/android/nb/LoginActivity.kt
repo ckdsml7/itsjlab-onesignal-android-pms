@@ -67,11 +67,27 @@ class LoginActivity : AppCompatActivity() {
             val password = binding.etPassword.text.toString().trim()
 
             val onSignalId = OneSignal.User.onesignalId
+            CoroutineScope(Dispatchers.Main).launch {
 
-            Toast.makeText(this@LoginActivity, "onesignalId: $onSignalId", Toast.LENGTH_SHORT).show()
-            Log.d(TAG, "(Login)onesignalId:$onSignalId")
+                if (onSignalId != "") {
+                    delay(500)
+                    OneSignal.login(email)
+                    OneSignal.User.pushSubscription.optIn()
 
+                    Toast.makeText(
+                        this@LoginActivity,
+                        "onesignalId: $onSignalId, id:$email",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    Log.d(TAG, "(Login)onesignalId:$onSignalId, id:$email")
+                }
+                else{
+                    OneSignal.User.pushSubscription.optOut()
+                    Log.d(TAG, "optOut!!!")
+                }
+            }
             if (email.isNotEmpty() && password.isNotEmpty()) {
+                val onSignalId = OneSignal.User.onesignalId
                 makeGetRequest(this@LoginActivity, email, password, onSignalId)
             } else {
                 Toast.makeText(this, "이메일, 비밀번호, 학교를 입력하세요.", Toast.LENGTH_SHORT).show()
@@ -117,7 +133,7 @@ class LoginActivity : AppCompatActivity() {
                 Log.d(TAG, "푸시 권한 상태: $permissionGranted")
 
                 if (onSignalId.isNotEmpty()) {
-                    OneSignal.login(OneSignal.User.externalId);
+                    OneSignal.login(userId);
                     delay(500)
                     OneSignal.User.addTag("push", "1")
                     delay(500)
