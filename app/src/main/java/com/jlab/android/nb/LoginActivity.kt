@@ -133,15 +133,15 @@ class LoginActivity : AppCompatActivity() {
                 val permissionGranted = OneSignal.Notifications.permission
                 Log.d(TAG, "푸시 권한 상태: $permissionGranted")
 
-                if (onSignalId.isNotEmpty()) {
-                    OneSignal.login(userId);
-                    delay(500)
-                    OneSignal.User.addTag("push", "1")
-                    delay(500)
-
-                    Log.d(TAG, "onesignalId 확인 중: $onSignalId")
-                    OneSignal.User.pushSubscription.optIn()
-                }
+//                if (onSignalId.isNotEmpty()) {
+//                    OneSignal.login(userId);
+//                    delay(500)
+//                    OneSignal.User.addTag("push", "1")
+//                    delay(500)
+//
+//                    Log.d(TAG, "onesignalId 확인 중: $onSignalId")
+//                    OneSignal.User.pushSubscription.optIn()
+//                }
 
                 proceedWithRequest(activity, userId, strPass, onSignalId)
                 return@launch
