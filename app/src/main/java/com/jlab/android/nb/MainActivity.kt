@@ -1,12 +1,18 @@
 package com.jlab.android.nb
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
 import android.util.Log
+import android.view.View
 import android.webkit.JsResult
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
@@ -18,7 +24,11 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.FileProvider
+import com.jlab.android.nb.LoginActivity
+import com.jlab.android.nb.SplashActivity
 import com.jlab.android.nb.databinding.ActivityMainBinding
+import com.jlab.android.nb.utils.FileProviderSupport
 import com.jlab.android.nb.utils.PreferenceUtils
 import com.onesignal.OneSignal
 import kotlinx.coroutines.CoroutineScope
@@ -34,7 +44,11 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.io.IOException
+import java.net.URL
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
@@ -77,6 +91,23 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+
+        val sessionToken = PreferenceUtils.getToken()
+        val id = PreferenceUtils.getUserId()
+        val push = PreferenceUtils.getPush()
+
+        val btnMap = binding.btnMap
+        val btnFind = binding.btnFind
+
+        val userGb = PreferenceUtils.getUserGb()
+        if (userGb == "6") {
+            btnMap.visibility = View.VISIBLE
+            btnFind.visibility = View.GONE
+        } else {
+            btnMap.visibility = View.GONE
+            btnFind.visibility = View.VISIBLE
+        }
 
         // WebView 초기화
         webView = binding.webView
@@ -136,72 +167,67 @@ class MainActivity : AppCompatActivity() {
         </html>
     """.trimIndent()
 
-        // 웹뷰에 로드 (주석 처리된 부분 유지)
-        //webView.loadDataWithBaseURL(null, htmlContent, "text/html", "UTF-8", null)
-        val sessionToken = PreferenceUtils.getToken()
-        val id = PreferenceUtils.getUserId()
+        CoroutineScope(Dispatchers.Main).launch {
+            // onesignalId 대기
+            delay(1000) // SDK 초기화 및 onesignalId 생성 대기
+            val onSignalId = OneSignal.User.onesignalId
+            Toast.makeText(
+                this@MainActivity,
+                "onesignalId: $onSignalId, id:$id",
+                Toast.LENGTH_SHORT
+            ).show()
+            Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
 
-        // 초기 URL 로드
-        val headers = mapOf("Authorization" to "Bearer $sessionToken")
-        val joinMember = intent.getBooleanExtra("joinmember", false)
-        if (joinMember) {
-            webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership", headers)
-        } else {
+            if (onSignalId.isNotEmpty()) {
+                OneSignal.login(id)
+                delay(500) // login 완료 대기
+                OneSignal.User.pushSubscription.optIn()
+                delay(100) // optIn 완료 대기
+                val optin = OneSignal.User.pushSubscription.optedIn
+                Log.d(TAG, "onesignalId 확인 중: $onSignalId , push: $optin ")
+            }
+
+            // 초기 URL 로드
+            val joinMember = intent.getBooleanExtra("joinmember", false)
+            if (joinMember) {
+                webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
+            } else {
+                webView.loadUrl(
+                    PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
+                )
+            }
+        }
+
+        // 버튼 리스너 (기존 코드 유지)
+        binding.btnMap.setOnClickListener {
+            val headers = mapOf("Authorization" to "Bearer $sessionToken")
             webView.loadUrl(
-                PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id",
+                PreferenceUtils.getUrl() + "/NB/prg_mapping?token=$sessionToken&id=$id",
                 headers
             )
         }
 
-        // Bridge 연결
-        //bridge = CustomBridge(this, webView)
-        //webView.addJavascriptInterface(bridge!!, "MyApp")
-
-
-//        binding.btnLogout.setOnClickListener {
-//            PreferenceUtils.clear()
-//            startActivity(Intent(this, LoginActivity::class.java))
-//            finish()
-//        }
-
-        binding.btnMap.setOnClickListener {
+        binding.btnFind.setOnClickListener {
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             webView.loadUrl(
-                PreferenceUtils.getUrl() + "/NB/prg_mapping?token=" + sessionToken + "&id=" + id, headers
+                PreferenceUtils.getUrl() + "/NB/prg_FindJob?token=$sessionToken&id=$id",
+                headers
             )
         }
 
         binding.btnMsg.setOnClickListener {
-            var push = PreferenceUtils.getPush()
             if (push != "NOUSER") {
                 val sessionToken = PreferenceUtils.getToken()
                 val headers = mapOf("Authorization" to "Bearer $sessionToken")
                 webView.loadUrl(
-                    PreferenceUtils.getUrl() + "/nb/prg_memo_list?token=" + sessionToken + "&code=&id=" + id,
+                    PreferenceUtils.getUrl() + "/nb/prg_memo_list?token=$sessionToken&code=&id=$id",
                     headers
                 )
             }
         }
 
         binding.showMenu.setOnClickListener {
-            var push = PreferenceUtils.getPush()
-            CoroutineScope(Dispatchers.Main).launch {
-                if (push == "NOUSER") {
-                    OneSignal.login(id)
-                    delay(1000)
-                    OneSignal.User.addTag("push", "1")
-                    Log.d(TAG, "로그인 시도 :$id")
-                    var sigid = OneSignal.User.onesignalId
-                    if (sigid != "") PreferenceUtils.setPush(sigid)
-                } else if (push == "NONALARM" || push == "") {
-                    OneSignal.login(id)
-                    delay(1000)
-                    OneSignal.User.pushSubscription.optIn()
-                    Log.d(TAG, "구독 활성화:$id")
-                    if (OneSignal.User.pushSubscription.optedIn) PreferenceUtils.setPush(OneSignal.User.pushSubscription.optedIn.toString())
-                }
-            }
 
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
@@ -210,20 +236,106 @@ class MainActivity : AppCompatActivity() {
                 webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership", headers)
             } else {
                 webView.loadUrl(
-                    PreferenceUtils.getUrl() + "/nb/prg_student?token=" + sessionToken + "&id=" + id,
+                    PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id",
                     headers
                 )
+            }
+
+            CoroutineScope(Dispatchers.Main).launch {
+                val onSignalId = OneSignal.User.onesignalId
+                Log.d(TAG, "push:$push , onSignalId: $onSignalId")
+                if (push == "NOUSER" || push == "NONALARM") {
+                    OneSignal.login(id)
+                    delay(500)
+                    OneSignal.User.addTag("push", "1")
+                    Log.d(TAG, "로그인 시도 :$id")
+                    delay(500)
+                    OneSignal.User.pushSubscription.optIn()
+                    delay(500)
+
+                    Toast.makeText(
+                        this@MainActivity,
+                        "onesignalId: $onSignalId, id:$id",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
+
+                   // proceedWithRequest(this@MainActivity, id, PreferenceUtils.getPassword() , onSignalId)
+                }
+                else if (push != null) {
+                    if (!push.contains("AndroidPush_NOALARM")) {
+                        OneSignal.login(id)
+                        delay(500)
+                        OneSignal.User.addTag("push", "1")
+                        delay(500)
+                        OneSignal.User.pushSubscription.optIn()
+                        Log.d(TAG, "구독 활성화:$id")
+
+                      //  proceedWithRequest(this@MainActivity, id, PreferenceUtils.getPassword() , onSignalId)
+                    }
+                }
             }
         }
 
         binding.btnEnd.setOnClickListener {
-//            val intent = Intent(this, MainActivity::class.java)
-//            intent.removeExtra("joinmember")
-//            finishAffinity()
-//            System.exit(0)
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
+    }
+
+    private fun proceedWithRequest(activity: Activity, userId: String, strPass: String, onSignalId: String) {
+        val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
+        val request = Request.Builder()
+            .url(url)
+            .get()
+            .addHeader("Authorization", "Bearer YOUR_TOKEN")
+            .build()
+
+        client.newCall(request).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) {
+                Log.e(TAG, "GET 요청 실패", e)
+                runOnUiThread {
+                    Toast.makeText(activity, "GET 요청 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                }
+            }
+
+            override fun onResponse(call: Call, response: Response) {
+                val responseBody = response.body?.string()
+                Log.d(TAG, "GET 응답: $responseBody")
+
+                runOnUiThread {
+                    if (response.isSuccessful && responseBody != null) {
+                        val parts = responseBody.split(",")
+                        val userNickname = parts[1].substring(0, parts[1].length)
+
+                        if (userNickname.isEmpty()) {
+                            Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.(1)", Toast.LENGTH_LONG).show()
+                            Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
+                            return@runOnUiThread
+                        } else {
+                            Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
+                            val sessionToken = parts[0].substring(0, parts[0].length)
+                            val userGb = parts[2].substring(0, parts[2].length)
+                            val push = parts[3].substring(0, parts[3].length)
+
+                            PreferenceUtils.setUserId(userId)
+                            PreferenceUtils.setPassword(strPass)
+                            PreferenceUtils.setToken(sessionToken)
+                            PreferenceUtils.setPush(push)
+                            PreferenceUtils.setUserGb(userGb)
+
+                            val intent = Intent(activity, MainActivity::class.java)
+                            intent.removeExtra("joinmember")
+                            activity.startActivity(intent)
+                            activity.finish()
+                        }
+                    } else {
+                        Toast.makeText(activity, "아이디와 비밀번호가 다릅니다.(2)", Toast.LENGTH_LONG).show()
+                        return@runOnUiThread
+                    }
+                }
+            }
+        })
     }
 
     override fun onResume() {
@@ -231,6 +343,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     // WebView 설정
+    @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         webView.settings.apply {
             javaScriptEnabled = true
@@ -241,11 +354,10 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
             allowContentAccess = true
             defaultTextEncodingName = "UTF-8"
-            javaScriptCanOpenWindowsAutomatically = true // JavaScript의 window.open 허용
+            javaScriptCanOpenWindowsAutomatically = true
             cacheMode = WebSettings.LOAD_NO_CACHE
-            setSupportMultipleWindows(true) // 팝업창 지원 활성화
+            setSupportMultipleWindows(true)
             setSupportZoom(false)
-            domStorageEnabled = true
         }
 
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.HONEYCOMB) {
@@ -254,19 +366,171 @@ class MainActivity : AppCompatActivity() {
 
         // WebViewClient 설정
         webView.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url.toString()
+                Log.d(TAG, "shouldOverrideUrlLoading: $url")
+
+                // PDF 다운로드 및 열기
+                if (url.endsWith(".pdf", ignoreCase = true)) {
+                    downloadAndOpenPdf(url)
+                    return true
+                }
+
+                // ReportViewer.aspx를 외부 브라우저에서 열기
+                if (url.contains("ReportViewer.aspx")) {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    startActivity(intent)
+                    Log.d(TAG, "Opening ReportViewer in external browser: $url")
+                    return true
+                }
+
+                /* OZViewer */
+                var fileName = ""
+                var exportData = ""
+                var isSuccess: Boolean = false
+                if(
+                    url.indexOf("?getSchedulerPrint=ozwebview") != -1 ||
+                    url.indexOf("?getSchedulerExport=ozwebview") != -1
+                ) {
+                    //for, print_exportfrom=scheduler/server, use_form_method_get=true
+                    try {
+                        val intent = Intent()
+                        intent.setAction(Intent.ACTION_VIEW)
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        intent.setDataAndType(Uri.parse(url), "application/pdf")
+                        applicationContext.startActivity(intent)
+
+                        return true
+                    } catch (e: java.lang.Exception) {
+                    }
+                    return false
+                } else {
+                    val arr: Array<String> =
+                        url.split(";".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
+
+                    if (arr.size != 3) {
+                        return false
+                    }
+
+                    fileName = arr[1].replace("ozexport=".toRegex(), "")
+                    exportData = arr[2]
+                    if (fileName == "ozprint") {
+                        fileName = fileName + ".pdf"
+                    }
+                    val path = getExternalFilesDir(null).toString()
+                    fileName = "$path/$fileName"
+                }
+
+                val pdfAsBytes = Base64.decode(exportData.replace("base64,".toRegex(), ""), 0)
+                val filePath = File(fileName)
+                var os: FileOutputStream? = null
+                try {
+                    if (!filePath.exists()) {
+                        filePath.createNewFile()
+                    }
+
+                    os = FileOutputStream(filePath, true)
+                } catch (e: FileNotFoundException) {
+                    e.printStackTrace()
+                } catch (e: IOException) {
+                    e.printStackTrace()
+                }
+                try {
+                    os!!.write(pdfAsBytes)
+                    os.close()
+
+                    isSuccess = true
+                } catch (e: IOException) {
+                    e.printStackTrace()
+                }
+
+                if (fileName.indexOf("ozprint.pdf") != -1) {
+                    //예제에서는 인쇄 시, Intent로 띄우고 있지만, 상황에 맞게 수정하여 사용하면 됩니다.
+
+                    var uri: Uri? = null
+                    uri = if (Build.VERSION.SDK_INT >= 29) {
+                        FileProviderSupport.getUriForFileSimpleFile(applicationContext, filePath)
+                    } else {
+                        Uri.fromFile(filePath)
+                    }
+
+                    val intent = Intent()
+                    intent.setAction(Intent.ACTION_VIEW)
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+                    intent.setDataAndType(uri, "application/pdf")
+                    applicationContext.startActivity(intent)
+                }
+
+                if (isSuccess) {
+                    Toast.makeText(applicationContext, "$fileName 파일이 저장되었습니다.", Toast.LENGTH_SHORT)
+                        .show()
+                    return true
+                }
+
+
+                // 기타 링크를 외부 브라우저에서 열기
+                if (request.isForMainFrame && !url.startsWith(PreferenceUtils.getUrl())) {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    startActivity(intent)
+                    Log.d(TAG, "Opening external link: $url")
+                    return true
+                }
+
+                return false
+            }
+
+            private fun downloadAndOpenPdf(pdfUrl: String) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val file = File(cacheDir, "temp.pdf")
+                        val connection = URL(pdfUrl).openConnection()
+                        connection.connect()
+
+                        connection.getInputStream().use { input ->
+                            FileOutputStream(file).use { output ->
+                                input.copyTo(output)
+                            }
+                        }
+
+                        val uri = FileProvider.getUriForFile(
+                            this@MainActivity,
+                            "${packageName}.fileprovider",
+                            file
+                        )
+
+                        val intent = Intent(Intent.ACTION_VIEW)
+                        intent.setDataAndType(uri, "application/pdf")
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        if (intent.resolveActivity(packageManager) != null) {
+                            startActivity(intent)
+                        } else {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pdfUrl)))
+                        }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pdfUrl)))
+                    }
+                }
+            }
+
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val sessionToken = PreferenceUtils.getToken()
                 if (sessionToken.isNullOrEmpty()) {
-                    Log.e("WebView", "Session Token is null or empty")
+                    //Log.e(TAG, "Session Token is null or empty")
                     return null
                 }
-                request.requestHeaders["Authorization"] = "Bearer $sessionToken"
-                Log.d("WebView", "Request URL: ${request.url}, Headers: ${request.requestHeaders}")
+                //request.requestHeaders["Authorization"] = "Bearer $sessionToken"
+                //Log.d(TAG, "Request URL: ${request.url}, Headers: ${request.requestHeaders}")
                 return null
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 Log.d(TAG, "Page loaded: $url")
+
+                if(OneSignal.Notifications.permission == true && OneSignal.User.pushSubscription.optedIn == false)
+                    OneSignal.User.pushSubscription.optIn()
             }
 
             override fun onReceivedError(
@@ -283,7 +547,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // WebChromeClient 설정 (팝업창 처리 추가)
+        // WebChromeClient 설정
         webView.webChromeClient = object : WebChromeClient() {
             override fun onJsAlert(
                 view: WebView?,
@@ -302,7 +566,6 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
 
-            // 팝업창 처리
             @SuppressLint("SetJavaScriptEnabled")
             override fun onCreateWindow(
                 view: WebView?,
@@ -310,13 +573,21 @@ class MainActivity : AppCompatActivity() {
                 isUserGesture: Boolean,
                 resultMsg: android.os.Message?
             ): Boolean {
+                val href = view?.hitTestResult?.extra
+                if (href != null && href.contains("ReportViewer.aspx")) {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(href))
+                    startActivity(intent)
+                    Log.d(TAG, "Popup intercepted and opened externally: $href")
+                    return true
+                }
+
+                // 기본 팝업 처리 (필요 시)
                 val newWebView = WebView(this@MainActivity)
                 newWebView.settings.apply {
                     javaScriptEnabled = true
                     javaScriptCanOpenWindowsAutomatically = true
                     setSupportMultipleWindows(true)
                     domStorageEnabled = true
-                    setSupportMultipleWindows(true)
                 }
 
                 newWebView.webChromeClient = object : WebChromeClient() {
@@ -336,11 +607,36 @@ class MainActivity : AppCompatActivity() {
                 window?.destroy()
             }
         }
+    }
 
-        val sessionToken = PreferenceUtils.getToken()
-        if (sessionToken.isNullOrEmpty()) {
-            Log.e("WebView", "Initial token is null")
-            return
+    override fun onBackPressed() {
+        if (webView.canGoBack()) {
+            webView.goBack()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    private fun checkPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) { // 마시멜로우 버전과 같거나 이상이라면
+            if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
+            ) {
+                if (shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE)) {
+                    Toast.makeText(this, "외부 저장소 사용을 위해 읽기/쓰기 필요", Toast.LENGTH_SHORT).show()
+                }
+
+                requestPermissions(
+                    arrayOf(
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                        Manifest.permission.READ_EXTERNAL_STORAGE,
+                        Manifest.permission.CAMERA
+                    ),
+                    3
+                ) //마지막 인자는 체크해야될 권한 갯수
+            } else {
+                Toast.makeText(this, "권한 승인되었음", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -463,11 +759,4 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    override fun onBackPressed() {
-        if (webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            super.onBackPressed()
-        }
-    }
 }
