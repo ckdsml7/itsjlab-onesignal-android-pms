@@ -71,7 +71,6 @@ class LoginActivity : AppCompatActivity() {
 
                 if (onSignalId != "") {
                     delay(500)
-                    OneSignal.login(email)
                     OneSignal.User.pushSubscription.optIn()
 
                     Toast.makeText(
@@ -182,6 +181,9 @@ class LoginActivity : AppCompatActivity() {
                             Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
                             return@runOnUiThread
                         } else {
+
+                            OneSignal.login(userId)
+
                             Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
                             val sessionToken = parts[0].substring(0, parts[0].length)
                             val userGb = parts[2].substring(0, parts[2].length)

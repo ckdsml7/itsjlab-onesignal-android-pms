@@ -1,8 +1,16 @@
 package com.jlab.android.nb
+import android.annotation.SuppressLint
 import android.app.Application
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
 import android.util.Log
+import com.jlab.android.nb.LoginActivity
+import com.jlab.android.nb.utils.PreferenceUtils
 import com.onesignal.OneSignal
 import com.onesignal.debug.LogLevel
+import com.onesignal.notifications.INotificationClickEvent
+import com.onesignal.notifications.INotificationClickListener
 import com.onesignal.user.state.IUserStateObserver
 import com.onesignal.user.state.UserChangedState
 import kotlinx.coroutines.CoroutineScope
@@ -37,5 +45,34 @@ class MainApplication : Application() {
                 }
             }
         })
+
+        // Notification Click Handler
+        OneSignal.Notifications.addClickListener(object : INotificationClickListener {
+            override fun onClick(event: INotificationClickEvent) {
+                val data = event.notification.additionalData
+                Log.d(TAG, "Notification clicked with data: $data")
+
+                PreferenceUtils.setAlarm(true)
+                val intent = Intent(this@MainApplication, MainActivity::class.java)
+
+                // 알림 제거로 뱃지 초기화
+                clearNotificationBadge()
+               // val intent = Intent(applicationContext, MainActivity::class.java).apply {
+                //    putExtra("open_prg_push_list", openPrgPushList) // Set from notification data
+               //     putExtra("pushData", data?.toString()) // Optional: Pass raw data for debugging
+               //     addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+               // }
+                Log.d(TAG, "Launching MainActivity with intent: $intent, extras: ${intent.extras}")
+                applicationContext.startActivity(intent)
+            }
+        })
+    }
+
+    // 뱃지 초기화 메서드
+    @SuppressLint("ServiceCast")
+    private fun clearNotificationBadge() {
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.cancelAll() // 모든 알림 제거
+        Log.d(TAG, "All notifications cleared to reset badge")
     }
 }

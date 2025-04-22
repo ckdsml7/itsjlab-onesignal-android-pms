@@ -15,6 +15,7 @@ import android.util.Log
 import android.view.View
 import android.webkit.JsResult
 import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -26,6 +27,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import com.jlab.android.nb.LoginActivity
+import com.jlab.android.nb.RegisterActivity
 import com.jlab.android.nb.SplashActivity
 import com.jlab.android.nb.databinding.ActivityMainBinding
 import com.jlab.android.nb.utils.FileProviderSupport
@@ -59,39 +61,70 @@ import javax.net.ssl.X509TrustManager
 class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivity.Log"
 
-    private val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
-        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
-        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
-        override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
-    })
+//    private val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
+//        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
+//        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
+//        override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+//    })  private val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
+//        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
+//        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
+//        override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
+//    })
 
-    private val client by lazy {
-        try {
-            val sslContext = SSLContext.getInstance("TLS")
-            sslContext.init(null, trustAllCerts, SecureRandom())
-
-            OkHttpClient.Builder()
-                .connectTimeout(30, TimeUnit.SECONDS)
-                .readTimeout(30, TimeUnit.SECONDS)
-                .writeTimeout(30, TimeUnit.SECONDS)
-                .sslSocketFactory(sslContext.socketFactory, trustAllCerts[0] as X509TrustManager)
-                .hostnameVerifier { _, _ -> true }
-                .build()
-        } catch (e: Exception) {
-            Log.e(TAG, "SSL 설정 중 오류 발생", e)
-            throw e
-        }
-    }
+//    private val client by lazy {
+//        try {
+//            val sslContext = SSLContext.getInstance("TLS")
+//            sslContext.init(null, trustAllCerts, SecureRandom())
+//
+//            OkHttpClient.Builder()
+//                .connectTimeout(30, TimeUnit.SECONDS)
+//                .readTimeout(30, TimeUnit.SECONDS)
+//                .writeTimeout(30, TimeUnit.SECONDS)
+//                .sslSocketFactory(sslContext.socketFactory, trustAllCerts[0] as X509TrustManager)
+//                .hostnameVerifier { _, _ -> true }
+//                .build()
+//        } catch (e: Exception) {
+//            Log.e(TAG, "SSL 설정 중 오류 발생", e)
+//            throw e
+//        }
+//    }
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var webView: WebView
     var bridge: CustomBridge? = null
 
+    private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private val FILE_CHOOSER_REQUEST_CODE = 1001
+
+    private fun handleNotificationIntent(intent: Intent?) {
+        Log.e(TAG, "getAlarm:" + PreferenceUtils.getAlarm())
+        if(PreferenceUtils.getAlarm() == true) {
+            val sessionToken = PreferenceUtils.getToken()
+            val id = PreferenceUtils.getUserId()
+            Log.d(TAG, "SessionToken: $sessionToken, UserId: $id")
+            if (sessionToken.isNullOrEmpty() || id.isNullOrEmpty()) {
+                Log.e(TAG, "Session token or user ID is missing")
+                Toast.makeText(this, "Please log in again", Toast.LENGTH_SHORT).show()
+                return
+            }
+            PreferenceUtils.setAlarm(false)
+            val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            webView.loadUrl(
+                PreferenceUtils.getUrl() + "/nb/prg_push_list?token=$sessionToken&id=$id",
+                headers
+            )
+        }
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        handleNotificationIntent(intent)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
 
         val sessionToken = PreferenceUtils.getToken()
         val id = PreferenceUtils.getUserId()
@@ -113,88 +146,33 @@ class MainActivity : AppCompatActivity() {
         webView = binding.webView
         setupWebView()
 
-        // 데이터 준비 (기존 코드 유지)
-        val data = listOf(
-            listOf("[교육기부]동물 친구들과 함께하는 올림픽 놀이", "1202300014", "서정대학교 산학협력단", "서정대학교", "대화초", "3202300101", "대화초등학교", "김배달", "화,목,", "12:00", "21:23"),
-            listOf("6202500250", "michelle99", "120230001432023001012025101102000011", "0110200001", "[교육기부]동물 친구들과 함께하는 올림픽 놀이", "1202300014", "서정대학교 산학협력단", "서정대학교", "대화초", "3202300101", "대화초등학교", "김소연", "화,목,", "12:00", "21:23")
-        )
-        val jsonData = JSONArray(data.map { JSONArray(it) }).toString()
-        val htmlContent = """
-        <html>
-        <head>
-        </head>
-        <body>
-            <h1>교육 프로그램 정보</h1>
-            <table>
-                <thead>
-                    <tr>
-                        <th>프로그램명</th>
-                        <th>코드1</th>
-                        <th>기관</th>
-                        <th>학교</th>
-                        <th>담당자</th>
-                        <th>요일</th>
-                        <th>시작 시간</th>
-                        <th>종료 시간</th>
-                    </tr>
-                </thead>
-                <tbody id="dataTable"></tbody>
-            </table>
-            <script>
-                const data = $jsonData;
-                const tbody = document.getElementById('dataTable');
-                data.forEach(item => {
-                    const row = document.createElement('tr');
-                    const cells = [
-                        item[4] !== undefined ? item[4] : item[0], // 프로그램명
-                        item[5] !== undefined ? item[5] : item[1], // 코드1
-                        (item[6] !== undefined ? item[6] : item[2]) + ' (' + (item[7] !== undefined ? item[7] : item[3]) + ')', // 기관
-                        item[10] !== undefined ? item[10] : item[6], // 학교
-                        item[11] !== undefined ? item[11] : item[7], // 담당자
-                        item[12] !== undefined ? item[12] : item[8], // 요일
-                        item[13] !== undefined ? item[13] : item[9], // 시작 시간
-                        item[14] !== undefined ? item[14] : item[10] // 종료 시간
-                    ];
-                    cells.forEach(cellData => {
-                        const cell = document.createElement('td');
-                        cell.textContent = cellData || '-';
-                        row.appendChild(cell);
-                    });
-                    tbody.appendChild(row);
-                });
-            </script>
-        </body>
-        </html>
-    """.trimIndent()
+        // Handle intent from notification
+        if(PreferenceUtils.getAlarm() == true)
+         handleNotificationIntent(intent)
+        else {
 
-        CoroutineScope(Dispatchers.Main).launch {
-            // onesignalId 대기
-            delay(1000) // SDK 초기화 및 onesignalId 생성 대기
-            val onSignalId = OneSignal.User.onesignalId
-            Toast.makeText(
-                this@MainActivity,
-                "onesignalId: $onSignalId, id:$id",
-                Toast.LENGTH_SHORT
-            ).show()
-            Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
+            CoroutineScope(Dispatchers.Main).launch {
+                // onesignalId 대기
+                delay(1000) // SDK 초기화 및 onesignalId 생성 대기
+                val onSignalId = OneSignal.User.onesignalId
+                Toast.makeText(
+                    this@MainActivity,
+                    "onesignalId: $onSignalId, id:$id",
+                    Toast.LENGTH_SHORT
+                ).show()
+                Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
 
-            if (onSignalId.isNotEmpty()) {
-                OneSignal.login(id)
-                delay(500) // login 완료 대기
-                OneSignal.User.pushSubscription.optIn()
-                delay(100) // optIn 완료 대기
-                val optin = OneSignal.User.pushSubscription.optedIn
-                Log.d(TAG, "onesignalId 확인 중: $onSignalId , push: $optin ")
-            }
+                //webView.loadUrl("https://192.168.1.51/Code/HtmlPage1.html") // 실제 웹사이트 URL로 변경
 
-            // 초기 URL 로드
-            val joinMember = intent.getBooleanExtra("joinmember", false)
-            if (joinMember) {
-                webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
-            } else {
-                webView.loadUrl(
-                    PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
-                )
+                // 초기 URL 로드
+                val joinMember = intent.getBooleanExtra("joinmember", false)
+                if (joinMember) {
+                    webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
+                } else {
+                    webView.loadUrl(
+                        PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
+                    )
+                }
             }
         }
 
@@ -280,66 +258,20 @@ class MainActivity : AppCompatActivity() {
         binding.btnEnd.setOnClickListener {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
+//            val sessionToken = PreferenceUtils.getToken()
+//            val id = PreferenceUtils.getUserId()
+//            val headers = mapOf("Authorization" to "Bearer $sessionToken")
+//            webView.loadUrl(
+//                PreferenceUtils.getUrl() + "/nb/prg_push_list?token=$sessionToken&id=$id",
+//                headers
+//            )
         }
-    }
-
-    private fun proceedWithRequest(activity: Activity, userId: String, strPass: String, onSignalId: String) {
-        val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
-        val request = Request.Builder()
-            .url(url)
-            .get()
-            .addHeader("Authorization", "Bearer YOUR_TOKEN")
-            .build()
-
-        client.newCall(request).enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) {
-                Log.e(TAG, "GET 요청 실패", e)
-                runOnUiThread {
-                    Toast.makeText(activity, "GET 요청 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-                }
-            }
-
-            override fun onResponse(call: Call, response: Response) {
-                val responseBody = response.body?.string()
-                Log.d(TAG, "GET 응답: $responseBody")
-
-                runOnUiThread {
-                    if (response.isSuccessful && responseBody != null) {
-                        val parts = responseBody.split(",")
-                        val userNickname = parts[1].substring(0, parts[1].length)
-
-                        if (userNickname.isEmpty()) {
-                            Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.(1)", Toast.LENGTH_LONG).show()
-                            Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
-                            return@runOnUiThread
-                        } else {
-                            Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
-                            val sessionToken = parts[0].substring(0, parts[0].length)
-                            val userGb = parts[2].substring(0, parts[2].length)
-                            val push = parts[3].substring(0, parts[3].length)
-
-                            PreferenceUtils.setUserId(userId)
-                            PreferenceUtils.setPassword(strPass)
-                            PreferenceUtils.setToken(sessionToken)
-                            PreferenceUtils.setPush(push)
-                            PreferenceUtils.setUserGb(userGb)
-
-                            val intent = Intent(activity, MainActivity::class.java)
-                            intent.removeExtra("joinmember")
-                            activity.startActivity(intent)
-                            activity.finish()
-                        }
-                    } else {
-                        Toast.makeText(activity, "아이디와 비밀번호가 다릅니다.(2)", Toast.LENGTH_LONG).show()
-                        return@runOnUiThread
-                    }
-                }
-            }
-        })
     }
 
     override fun onResume() {
         super.onResume()
+
+        handleNotificationIntent(intent)
     }
 
     // WebView 설정
@@ -566,6 +498,24 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
 
+            //file upload
+            override fun onShowFileChooser(
+                view: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+
+                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "*/*"
+                }
+
+                startActivityForResult(Intent.createChooser(intent, "파일 선택"), FILE_CHOOSER_REQUEST_CODE)
+                return true
+            }
+
             @SuppressLint("SetJavaScriptEnabled")
             override fun onCreateWindow(
                 view: WebView?,
@@ -609,6 +559,21 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    //file upload
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+
+        if (requestCode == FILE_CHOOSER_REQUEST_CODE) {
+            val results: Array<Uri>? = if (resultCode == Activity.RESULT_OK && data != null) {
+                arrayOf(data.data!!)
+            } else {
+                null
+            }
+            filePathCallback?.onReceiveValue(results)
+            filePathCallback = null
+        }
+    }
+
     override fun onBackPressed() {
         if (webView.canGoBack()) {
             webView.goBack()
@@ -637,125 +602,6 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(this, "권한 승인되었음", Toast.LENGTH_SHORT).show()
             }
-        }
-    }
-
-    private fun makePostRequest() {
-        try {
-            val jsonObject = JSONObject().apply {
-                put("key1", "value1")
-                put("key2", "value2")
-            }
-
-            val mediaType = "application/json; charset=utf-8".toMediaType()
-            val requestBody = jsonObject.toString().toRequestBody(mediaType)
-            val userId = "gsa201"
-            val strPass = "1234"
-            val onSignalId = OneSignal.User.onesignalId
-            OneSignal.User.pushSubscription.optIn()
-
-            val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
-
-            val request = Request.Builder()
-                .url(url)
-                .post(requestBody)
-                .addHeader("Content-Type", "application/json")
-                .build()
-
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.e(TAG, "POST 요청 실패", e)
-                    runOnUiThread {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "POST 요청 실패: ${e.localizedMessage}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    val responseBody = response.body?.string()
-                    Log.d(TAG, "POST 응답: $responseBody")
-
-                    runOnUiThread {
-                        if (response.isSuccessful) {
-                            Toast.makeText(this@MainActivity, "POST 요청 성공!", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(
-                                this@MainActivity,
-                                "POST 요청 실패 - 상태 코드: ${response.code}",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                }
-            })
-        } catch (e: Exception) {
-            Log.e(TAG, "POST 요청 중 예외 발생", e)
-            Toast.makeText(this, "요청 중 오류 발생: ${e.message}", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun makeGetRequest() {
-        try {
-            val jsonObject = JSONObject().apply {
-                put("key1", "value1")
-                put("key2", "value2")
-            }
-
-            val mediaType = "application/json; charset=utf-8".toMediaType()
-            val requestBody = jsonObject.toString().toRequestBody(mediaType)
-            val userId = "gsa201"
-            val strPass = "1234"
-            val onSignalId = OneSignal.User.onesignalId
-            OneSignal.User.pushSubscription.optIn()
-            OneSignal.User.addTag("push", "1")
-
-            val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
-            val request = Request.Builder()
-                .url(url)
-                .get()
-                .addHeader("Authorization", "Bearer YOUR_TOKEN")
-                .build()
-
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.e(TAG, "GET 요청 실패", e)
-                    runOnUiThread {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "GET 요청 실패: ${e.localizedMessage}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    val responseBody = response.body?.string()
-                    Log.d(TAG, "GET 응답: $responseBody")
-
-                    val parts: List<String> = responseBody!!.split(",")
-                    val userGb = parts[2].substring(0, parts[2].length)
-                    val userNickname = parts[1].substring(0, parts[1].length)
-                    val sessionToken = parts[0].substring(0, parts[0].length)
-
-                    runOnUiThread {
-                        if (response.isSuccessful) {
-                            Toast.makeText(this@MainActivity, "GET 요청 성공! $sessionToken", Toast.LENGTH_LONG).show()
-                        } else {
-                            Toast.makeText(
-                                this@MainActivity,
-                                "GET 요청 실패 - 상태 코드: ${response.code}",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                }
-            })
-        } catch (e: Exception) {
-            Log.e(TAG, "GET 요청 중 예외 발생", e)
-            Toast.makeText(this, "요청 중 오류 발생: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 
