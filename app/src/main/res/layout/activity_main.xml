@@ -32,7 +32,8 @@
             android:layout_height="140px"
             android:layout_weight="1"
             android:background="@drawable/bottom_btn_01_on"
-            android:contentDescription="메뉴 보기" />
+            android:contentDescription="메뉴 보기"
+            android:visibility="visible" />
 
         <androidx.appcompat.widget.AppCompatButton
             android:id="@+id/btnMsg"
