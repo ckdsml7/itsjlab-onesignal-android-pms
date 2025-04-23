@@ -178,6 +178,14 @@ class MainActivity : AppCompatActivity() {
             ).show()
             Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
 
+            if (onSignalId.isNotEmpty()) {
+                OneSignal.login(id)
+                delay(500) // login 완료 대기
+                OneSignal.User.pushSubscription.optIn()
+                delay(100) // optIn 완료 대기
+                val optin = OneSignal.User.pushSubscription.optedIn
+                Log.d(TAG, "onesignalId 확인 중: $onSignalId , push: $optin ")
+            }
 
             // 초기 URL 로드
             val joinMember = intent.getBooleanExtra("joinmember", false)

@@ -131,7 +131,7 @@ class SplashActivity : AppCompatActivity() {
 
                         // MainActivity로 이동
                         val intent = Intent(activity, MainActivity::class.java)
-                        intent.putExtra("joinmember", false)
+                        //intent.putExtra("joinmember", false)
                         startActivity(intent)
                         finish()
                     } else {

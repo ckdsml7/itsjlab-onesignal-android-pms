@@ -14,6 +14,7 @@ object PreferenceUtils {
     private const val PREFERENCE_KEY_TOKEN = "PREFERENCE_KEY_TOKEN"
     private const val PREFERENCE_KEY_URLS = "https://192.168.1.51/Code/" //"https://nb.jlab.co.kr/Code/" //
     private const val PREFERENCE_KEY_PUSH = "PREFERENCE_KEY_PUSH"
+    private const val PREFERENCE_KEY_ALARM = "PREFERENCE_KEY_ALARM"
     private const val PREFERENCE_KEY_USER_NAME ="PREFERENCE_KEY_USER_NAME"
 
     // 초기화 메서드
@@ -117,6 +118,16 @@ object PreferenceUtils {
 
     fun getPush(): String? {
         return prefs.getString(PREFERENCE_KEY_PUSH, "")
+    }
+
+    fun getAlarm(): Boolean {
+        return prefs.getBoolean(PREFERENCE_KEY_ALARM.toString(), false)
+    }
+
+    fun setAlarm(tf: Boolean) {
+        prefs.edit()
+            .putBoolean(PREFERENCE_KEY_ALARM.toString(), tf)
+            .apply()
     }
 
     // 데이터 읽기
