@@ -49,6 +49,7 @@
             android:scaleType="fitCenter"
             android:src="@drawable/n_bottom_btn_02"
             tools:src="@drawable/n_bottom_btn_02" />
+
         <ImageButton
             android:id="@+id/btn_msg.xml"
             android:layout_width="0dp"
