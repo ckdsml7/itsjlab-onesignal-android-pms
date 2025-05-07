@@ -38,6 +38,7 @@
             android:background="@null"
             android:scaleType="fitCenter"
             android:src="@drawable/n_bottom_btn_01_on"
+            android:contentDescription="홈"
             tools:src="@drawable/n_bottom_btn_01_on" />
 
         <ImageButton
@@ -48,6 +49,7 @@
             android:background="@null"
             android:scaleType="fitCenter"
             android:src="@drawable/n_bottom_btn_02"
+            android:contentDescription="채용"
             tools:src="@drawable/n_bottom_btn_02" />
 
         <ImageButton
@@ -58,6 +60,7 @@
             android:background="@null"
             android:scaleType="fitCenter"
             android:src="@drawable/n_bottom_btn_06"
+            android:contentDescription="쪽지"
             tools:src="@drawable/n_bottom_btn_06" />
 
         <ImageButton
@@ -68,6 +71,7 @@
             android:background="@null"
             android:scaleType="fitCenter"
             android:src="@drawable/n_bottom_btn_03"
+            android:contentDescription="계약"
             tools:src="@drawable/n_bottom_btn_03" />
 
         <ImageButton
@@ -78,6 +82,7 @@
             android:background="@null"
             android:scaleType="fitCenter"
             android:src="@drawable/n_bottom_btn_07"
+            android:contentDescription="맵핑"
             tools:src="@drawable/n_bottom_btn_07" />
 
         <ImageButton
@@ -88,6 +93,7 @@
             android:background="@null"
             android:scaleType="fitCenter"
             android:src="@drawable/n_bottom_btn_04"
+            android:contentDescription="마이"
             tools:src="@drawable/n_bottom_btn_04" />
 
         <ImageButton
@@ -98,6 +104,7 @@
             android:background="@null"
             android:scaleType="fitCenter"
             android:src="@drawable/n_bottom_btn_05"
+            android:contentDescription="종료"
             tools:src="@drawable/n_bottom_btn_05" />
 
     </LinearLayout>
