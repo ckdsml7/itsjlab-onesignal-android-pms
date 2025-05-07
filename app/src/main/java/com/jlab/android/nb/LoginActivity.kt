@@ -188,12 +188,14 @@ class LoginActivity : AppCompatActivity() {
                             val sessionToken = parts[0].substring(0, parts[0].length)
                             val userGb = parts[2].substring(0, parts[2].length)
                             val push = parts[3].substring(0, parts[3].length)
+                            val userCd = parts[4].substring(0, parts[4].length)
 
                             PreferenceUtils.setUserId(userId)
                             PreferenceUtils.setPassword(strPass)
                             PreferenceUtils.setToken(sessionToken)
                             PreferenceUtils.setPush(push)
                             PreferenceUtils.setUserGb(userGb)
+                            PreferenceUtils.setUserCd(userCd)
 
                             val intent = Intent(activity, MainActivity::class.java)
                             intent.removeExtra("joinmember")

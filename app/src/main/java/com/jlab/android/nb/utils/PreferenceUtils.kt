@@ -9,6 +9,7 @@ object PreferenceUtils {
     private const val PREFERENCE_KEY_CONNECTED = false
     private const val PREFERENCE_KEY_FIRSTINSTALL = true
     private const val PREFERENCE_KEY_USER_ID = "PREFERENCE_KEY_USER_ID"
+    private const val PREFERENCE_KEY_USER_CD = "PREFERENCE_KEY_USER_CD"
     private const val PREFERENCE_KEY_USER_GB = "PREFERENCE_KEY_USER_GB"
     private const val PREFERENCE_KEY_PASSWORD = "PREFERENCE_KEY_PASSWORD"
     private const val PREFERENCE_KEY_TOKEN = "PREFERENCE_KEY_TOKEN"
@@ -73,6 +74,16 @@ object PreferenceUtils {
         prefs.edit()
             .putString(PREFERENCE_KEY_USER_GB, userGb)
             .apply()
+    }
+
+    fun setUserCd(userCd: String) {
+        prefs.edit()
+            .putString(PREFERENCE_KEY_USER_CD, userCd)
+            .apply()
+    }
+
+    fun getUserCd(): String {
+        return prefs.getString(PREFERENCE_KEY_USER_CD, "") ?: ""
     }
 
     fun getUserGb(): String {

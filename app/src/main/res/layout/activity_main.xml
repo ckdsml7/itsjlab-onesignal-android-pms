@@ -2,75 +2,103 @@
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- WebView -->
+    <!-- WebView (위쪽 콘텐츠) -->
+
+    <!-- 하단 메뉴 -->
+
     <WebView
         android:id="@+id/webView"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottom_menu"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toTopOf="@id/bottom_menu" />
+        app:layout_constraintHorizontal_bias="0.0"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.0" />
 
-    <!-- 하단 메뉴 (균등 배분된 AppCompatButton) -->
     <LinearLayout
         android:id="@+id/bottom_menu"
         android:layout_width="match_parent"
-        android:layout_height="140px"
-        android:background="#E0E0E0"
+        android:layout_height="56dp"
         android:orientation="horizontal"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/show_menu"
+        <ImageButton
+            android:id="@+id/btn_home2.xml"
             android:layout_width="0dp"
-            android:layout_height="140px"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bottom_btn_01_on"
-            android:contentDescription="메뉴 보기"
-            android:visibility="visible" />
+            android:background="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/n_bottom_btn_01_on"
+            tools:src="@drawable/n_bottom_btn_01_on" />
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnMsg"
+        <ImageButton
+            android:id="@+id/btn_employment.xml"
             android:layout_width="0dp"
-            android:layout_height="140px"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bottom_btn_02"
-            android:contentDescription="메시지" />
+            android:background="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/n_bottom_btn_02"
+            tools:src="@drawable/n_bottom_btn_02" />
 
-        <!-- btnMap (logged in) -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnMap"
-            android:layout_width="10dp"
-            android:layout_height="140px"
-            android:layout_weight="1"
-            android:background="@drawable/bottom_btn_03"
-            android:contentDescription="지도"
-            android:visibility="visible" />
-
-        <!-- btnFind (not logged in) -->
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnFind"
+        <ImageButton
+            android:id="@+id/btn_msg.xml"
             android:layout_width="0dp"
-            android:layout_height="140px"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/btn_end"
-            android:contentDescription="찾기"
-            android:visibility="gone" />
+            android:background="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/n_bottom_btn_06"
+            tools:src="@drawable/n_bottom_btn_06" />
 
-        <androidx.appcompat.widget.AppCompatButton
-            android:id="@+id/btnEnd"
+        <ImageButton
+            android:id="@+id/btn_contract"
             android:layout_width="0dp"
-            android:layout_height="140px"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bottom_btn_04"
-            android:contentDescription="종료" />
+            android:background="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/n_bottom_btn_03"
+            tools:src="@drawable/n_bottom_btn_03" />
+
+        <ImageButton
+            android:id="@+id/btn_mapping"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/n_bottom_btn_07"
+            tools:src="@drawable/n_bottom_btn_07" />
+
+        <ImageButton
+            android:id="@+id/btn_my"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/n_bottom_btn_04"
+            tools:src="@drawable/n_bottom_btn_04" />
+
+        <ImageButton
+            android:id="@+id/btn_end2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@null"
+            android:scaleType="fitCenter"
+            android:src="@drawable/n_bottom_btn_05"
+            tools:src="@drawable/n_bottom_btn_05" />
 
     </LinearLayout>
-
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -96,17 +96,25 @@ class MainActivity : AppCompatActivity() {
         val sessionToken = PreferenceUtils.getToken()
         val id = PreferenceUtils.getUserId()
         val push = PreferenceUtils.getPush()
+        val cd = PreferenceUtils.getUserCd()
 
-        val btnMap = binding.btnMap
-        val btnFind = binding.btnFind
+        val btnMap = binding.btnMapping
+        val btn_employment =binding.btnEmploymentXml
+        val btn_contract = binding.btnContract
+        var btnMsg = binding.btnMsgXml
 
         val userGb = PreferenceUtils.getUserGb()
         if (userGb == "6") {
+            btnMsg.visibility = View.VISIBLE
             btnMap.visibility = View.VISIBLE
-            btnFind.visibility = View.GONE
+            btn_employment.visibility = View.GONE
+            btn_contract.visibility = View.GONE
+
         } else {
+            btnMsg.visibility = View.GONE
             btnMap.visibility = View.GONE
-            btnFind.visibility = View.VISIBLE
+            btn_employment.visibility = View.VISIBLE
+            btn_contract.visibility = View.VISIBLE
         }
 
         // WebView 초기화
@@ -133,9 +141,6 @@ class MainActivity : AppCompatActivity() {
                         <th>기관</th>
                         <th>학교</th>
                         <th>담당자</th>
-                        <th>요일</th>
-                        <th>시작 시간</th>
-                        <th>종료 시간</th>
                     </tr>
                 </thead>
                 <tbody id="dataTable"></tbody>
@@ -151,9 +156,6 @@ class MainActivity : AppCompatActivity() {
                         (item[6] !== undefined ? item[6] : item[2]) + ' (' + (item[7] !== undefined ? item[7] : item[3]) + ')', // 기관
                         item[10] !== undefined ? item[10] : item[6], // 학교
                         item[11] !== undefined ? item[11] : item[7], // 담당자
-                        item[12] !== undefined ? item[12] : item[8], // 요일
-                        item[13] !== undefined ? item[13] : item[9], // 시작 시간
-                        item[14] !== undefined ? item[14] : item[10] // 종료 시간
                     ];
                     cells.forEach(cellData => {
                         const cell = document.createElement('td');
@@ -199,7 +201,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // 버튼 리스너 (기존 코드 유지)
-        binding.btnMap.setOnClickListener {
+        binding.btnMapping.setOnClickListener {
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             webView.loadUrl(
                 PreferenceUtils.getUrl() + "/NB/prg_mapping?token=$sessionToken&id=$id",
@@ -207,16 +209,16 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        binding.btnFind.setOnClickListener {
+        binding.btnEmploymentXml.setOnClickListener {
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             webView.loadUrl(
-                PreferenceUtils.getUrl() + "/NB/prg_FindJob?token=$sessionToken&id=$id",
+                PreferenceUtils.getUrl() + "/NB/work_list?token=$sessionToken&id=$id",
                 headers
             )
         }
 
-        binding.btnMsg.setOnClickListener {
+        binding.btnMsgXml.setOnClickListener {
             if (push != "NOUSER") {
                 val sessionToken = PreferenceUtils.getToken()
                 val headers = mapOf("Authorization" to "Bearer $sessionToken")
@@ -227,7 +229,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.showMenu.setOnClickListener {
+        binding.btnHome2Xml.setOnClickListener {
 
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
@@ -236,7 +238,7 @@ class MainActivity : AppCompatActivity() {
                 webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership", headers)
             } else {
                 webView.loadUrl(
-                    PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id",
+                    PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id&cd=$cd",
                     headers
                 )
             }
@@ -277,7 +279,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnEnd.setOnClickListener {
+        binding.btnEnd2.setOnClickListener {
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
