@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_pressed="true">
-        <bitmap android:src="@drawable/n_bottom_btn_06" />
-    </item>
-    <item>
-        <bitmap android:src="@drawable/n_bottom_btn_06_on" />
-    </item>
+    <item android:state_selected="true" android:drawable="@drawable/m_bottom_btn_06_on" />
+
+    <!-- 눌렀을 때 효과 -->
+    <item android:state_pressed="true" android:drawable="@drawable/m_bottom_btn_06_on" />
+
+    <!-- 비선택 상태 -->
+    <item android:drawable="@drawable/m_bottom_btn_06" />
 </selector>
