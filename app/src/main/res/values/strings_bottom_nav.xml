@@ -1,0 +1,10 @@
+<resources>
+    <!-- Bottom Navigation Texts -->
+    <string name="tab_home">홈</string>
+    <string name="tab_employment">채용</string>
+    <string name="tab_contract">계약</string>
+    <string name="tab_my">마이</string>
+    <string name="tab_end2">종료</string>
+    <string name="tab_msg">쪽지</string>
+    <string name="tab_mapping">매핑</string>
+</resources>

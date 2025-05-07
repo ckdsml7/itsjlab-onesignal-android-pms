@@ -27,6 +27,7 @@
     <color name="background_200">#e0e0e0</color>
     <color name="background_100">#eeeeee</color>
     <color name="background_50">#ffffff</color>
+    <color name="gray_01">#b0b9c2</color>
     <color name="overlay_01">#8c000000</color>
     <color name="overlay_02">#51000000</color>
     <color name="onlight_01">#e1000000</color>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 활성화된 상태 (예: 선택됨) -->
+    <item android:state_selected="true" android:color="@color/background_800" />
+
+    <!-- 비활성 상태 -->
+    <item android:color="@color/gray_01" />
+</selector>
