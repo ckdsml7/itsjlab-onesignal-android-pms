@@ -4,17 +4,20 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import android.util.Base64
 import android.util.Log
 import android.view.View
 import android.webkit.JsResult
 import android.webkit.SslErrorHandler
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -25,8 +28,6 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
-import com.jlab.android.nb.LoginActivity
-import com.jlab.android.nb.SplashActivity
 import com.jlab.android.nb.databinding.ActivityMainBinding
 import com.jlab.android.nb.utils.FileProviderSupport
 import com.jlab.android.nb.utils.PreferenceUtils
@@ -55,12 +56,16 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
+import androidx.core.net.toUri
 
 class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivity.Log"
 
-    private val trustAllCerts = arrayOf<TrustManager>(object : X509TrustManager {
+    private val trustAllCerts = arrayOf<TrustManager>(@SuppressLint("CustomX509TrustManager")
+    object : X509TrustManager {
+        @SuppressLint("TrustAllX509TrustManager")
         override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
+        @SuppressLint("TrustAllX509TrustManager")
         override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
         override fun getAcceptedIssuers(): Array<X509Certificate> = arrayOf()
     })
@@ -85,7 +90,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var webView: WebView
-    var bridge: CustomBridge? = null
+    private var mFilePathCallback: ValueCallback<Array<Uri>>? = null
+    private val FILECHOOSER_RESULTCODE = 1001
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,48 +132,7 @@ class MainActivity : AppCompatActivity() {
             listOf("[교육기부]동물 친구들과 함께하는 올림픽 놀이", "1202300014", "서정대학교 산학협력단", "서정대학교", "대화초", "3202300101", "대화초등학교", "김배달", "화,목,", "12:00", "21:23"),
             listOf("6202500250", "michelle99", "120230001432023001012025101102000011", "0110200001", "[교육기부]동물 친구들과 함께하는 올림픽 놀이", "1202300014", "서정대학교 산학협력단", "서정대학교", "대화초", "3202300101", "대화초등학교", "김소연", "화,목,", "12:00", "21:23")
         )
-        val jsonData = JSONArray(data.map { JSONArray(it) }).toString()
-        val htmlContent = """
-        <html>
-        <head>
-        </head>
-        <body>
-            <h1>교육 프로그램 정보</h1>
-            <table>
-                <thead>
-                    <tr>
-                        <th>프로그램명</th>
-                        <th>코드1</th>
-                        <th>기관</th>
-                        <th>학교</th>
-                        <th>담당자</th>
-                    </tr>
-                </thead>
-                <tbody id="dataTable"></tbody>
-            </table>
-            <script>
-                const data = $jsonData;
-                const tbody = document.getElementById('dataTable');
-                data.forEach(item => {
-                    const row = document.createElement('tr');
-                    const cells = [
-                        item[4] !== undefined ? item[4] : item[0], // 프로그램명
-                        item[5] !== undefined ? item[5] : item[1], // 코드1
-                        (item[6] !== undefined ? item[6] : item[2]) + ' (' + (item[7] !== undefined ? item[7] : item[3]) + ')', // 기관
-                        item[10] !== undefined ? item[10] : item[6], // 학교
-                        item[11] !== undefined ? item[11] : item[7], // 담당자
-                    ];
-                    cells.forEach(cellData => {
-                        const cell = document.createElement('td');
-                        cell.textContent = cellData || '-';
-                        row.appendChild(cell);
-                    });
-                    tbody.appendChild(row);
-                });
-            </script>
-        </body>
-        </html>
-    """.trimIndent()
+        //val jsonData = JSONArray(data.map { JSONArray(it) }).toString()
 
         CoroutineScope(Dispatchers.Main).launch {
             // onesignalId 대기
@@ -380,7 +345,7 @@ class MainActivity : AppCompatActivity() {
 
                 // ReportViewer.aspx를 외부 브라우저에서 열기
                 if (url.contains("ReportViewer.aspx")) {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
                     startActivity(intent)
                     Log.d(TAG, "Opening ReportViewer in external browser: $url")
                     return true
@@ -399,7 +364,7 @@ class MainActivity : AppCompatActivity() {
                         val intent = Intent()
                         intent.setAction(Intent.ACTION_VIEW)
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        intent.setDataAndType(Uri.parse(url), "application/pdf")
+                        intent.setDataAndType(url.toUri(), "application/pdf")
                         applicationContext.startActivity(intent)
 
                         return true
@@ -547,6 +512,7 @@ class MainActivity : AppCompatActivity() {
                 Log.w(TAG, "SSL error: $error")
                 handler?.proceed()
             }
+
         }
 
         // WebChromeClient 설정
@@ -577,13 +543,12 @@ class MainActivity : AppCompatActivity() {
             ): Boolean {
                 val href = view?.hitTestResult?.extra
                 if (href != null && href.contains("ReportViewer.aspx")) {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(href))
+                    val intent = Intent(Intent.ACTION_VIEW, href.toUri())
                     startActivity(intent)
                     Log.d(TAG, "Popup intercepted and opened externally: $href")
                     return true
                 }
 
-                // 기본 팝업 처리 (필요 시)
                 val newWebView = WebView(this@MainActivity)
                 newWebView.settings.apply {
                     javaScriptEnabled = true
@@ -601,12 +566,75 @@ class MainActivity : AppCompatActivity() {
                 val transport = resultMsg?.obj as WebView.WebViewTransport
                 transport.setWebView(newWebView)
                 resultMsg.sendToTarget()
-
                 return true
             }
 
             override fun onCloseWindow(window: WebView?) {
                 window?.destroy()
+            }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                mFilePathCallback?.onReceiveValue(null)
+                mFilePathCallback = filePathCallback
+
+                val intents = mutableListOf<Intent>()
+                if (fileChooserParams?.isCaptureEnabled == true && fileChooserParams.acceptTypes.any { it.contains("image") }) {
+                    val captureIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                    if (captureIntent.resolveActivity(packageManager) != null) {
+                        intents.add(captureIntent)
+                    }
+                }
+
+                val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = getMimeType(fileChooserParams?.acceptTypes) ?: "*/*"
+                }
+                intents.add(contentIntent)
+
+                val pickIntent = Intent(Intent.ACTION_PICK).apply {
+                    type = getMimeType(fileChooserParams?.acceptTypes) ?: "*/*"
+                }
+                intents.add(pickIntent)
+
+                val chooserIntent = Intent.createChooser(
+                    intents.firstOrNull { it.resolveActivity(packageManager) != null } ?: contentIntent,
+                    "Select File"
+                ).apply {
+                    if (intents.size > 1) {
+                        putExtra(Intent.EXTRA_INITIAL_INTENTS, intents.drop(1).toTypedArray())
+                    }
+                }
+
+                try {
+                    startActivityForResult(chooserIntent, FILECHOOSER_RESULTCODE)
+                    return true
+                } catch (e: ActivityNotFoundException) {
+                    mFilePathCallback?.onReceiveValue(null)
+                    mFilePathCallback = null
+                    Toast.makeText(
+                        this@MainActivity,
+                        "파일을 선택할 수 있는 앱이 설치되어 있지 않습니다. 파일 관리자 또는 갤러리 앱을 설치하세요.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return false
+                }
+            }
+
+            private fun getMimeType(acceptTypes: Array<String>?): String? {
+                if (acceptTypes.isNullOrEmpty()) return null
+                val type = acceptTypes.firstOrNull { it.isNotEmpty() } ?: return null
+                return when {
+                    type.contains("image") -> "image/*"
+                    type.contains("video") -> "video/*"
+                    type.contains("audio") -> "audio/*"
+                    type.contains("pdf") -> "application/pdf"
+                    type.matches(Regex("[a-zA-Z0-9]+/[a-zA-Z0-9]+")) -> type
+                    else -> "*/*"
+                }
             }
         }
     }
@@ -616,6 +644,43 @@ class MainActivity : AppCompatActivity() {
             webView.goBack()
         } else {
             super.onBackPressed()
+        }
+    }
+
+    // Add onActivityResult here
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == FILECHOOSER_RESULTCODE) {
+            if (mFilePathCallback == null) return
+            if (resultCode == Activity.RESULT_OK) {
+                // Handle the selected file(s)
+                val results: Array<Uri>? = if (data == null) {
+                    null // Handle camera capture or other cases with no data
+                } else {
+                    val uri = data.data
+                    if (uri != null) arrayOf(uri) else null
+                }
+                mFilePathCallback?.onReceiveValue(results)
+            } else {
+                // User cancelled the file selection
+                mFilePathCallback?.onReceiveValue(null)
+            }
+            mFilePathCallback = null
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 3) {
+            if (grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
+                Toast.makeText(this, "모든 권한이 승인되었습니다.", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "일부 권한이 거부되었습니다. 파일 업로드가 제한될 수 있습니다.", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
