@@ -21,6 +21,7 @@
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintVertical_bias="0.0" />
 
+    <!-- 버튼 1 -->
     <LinearLayout
         android:id="@+id/bottom_menu"
         android:layout_width="match_parent"
@@ -30,82 +31,178 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <ImageButton
-            android:id="@+id/btn_home2.xml"
+        <LinearLayout
+            android:id="@+id/btn_home"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/n_bottom_btn_01_on"
-            android:contentDescription="홈"
-            tools:src="@drawable/n_bottom_btn_01_on" />
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            tools:ignore="UseCompoundDrawables">
 
-        <ImageButton
-            android:id="@+id/btn_employment.xml"
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/home"
+                android:src="@drawable/btn_home2" />
+
+            <TextView
+                android:id="@+id/btn_home2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/home"
+                android:textColor="@color/tab_text_color"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- 버튼 2 -->
+        <LinearLayout
+            android:id="@+id/btn_employment"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/n_bottom_btn_02"
-            android:contentDescription="채용"
-            tools:src="@drawable/n_bottom_btn_02" />
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true"
+            tools:ignore="UseCompoundDrawables">
 
-        <ImageButton
-            android:id="@+id/btn_msg.xml"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/n_bottom_btn_06"
-            android:contentDescription="쪽지"
-            tools:src="@drawable/n_bottom_btn_06" />
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/tab_employment"
+                android:src="@drawable/btn_employment" />
 
-        <ImageButton
+            <TextView
+                android:id="@+id/tab_employment"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_employment"
+                android:textColor="@color/tab_text_color"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <!-- 버튼 3 -->
+        <LinearLayout
             android:id="@+id/btn_contract"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/n_bottom_btn_03"
-            android:contentDescription="계약"
-            tools:src="@drawable/n_bottom_btn_03" />
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
 
-        <ImageButton
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/btn_contract" />
+
+            <TextView
+                android:id="@+id/tab_contract"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_contract"
+                android:textColor="@color/tab_text_color"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <!-- 버튼 4 -->
+        <LinearLayout
             android:id="@+id/btn_mapping"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/n_bottom_btn_07"
-            android:contentDescription="맵핑"
-            tools:src="@drawable/n_bottom_btn_07" />
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
 
-        <ImageButton
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/btn_mapping" />
+
+            <TextView
+                android:id="@+id/tab_mapping"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_mapping"
+                android:textColor="@color/tab_text_color"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <!-- 버튼 5 -->
+        <LinearLayout
             android:id="@+id/btn_my"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/n_bottom_btn_04"
-            android:contentDescription="마이"
-            tools:src="@drawable/n_bottom_btn_04" />
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
 
-        <ImageButton
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/btn_my" />
+
+            <TextView
+                android:id="@+id/tab_my"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_my"
+                android:textColor="@color/tab_text_color"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <!-- 버튼 6 -->
+        <LinearLayout
+            android:id="@+id/btn_msg"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/btn_msg" />
+
+            <TextView
+                android:id="@+id/tab_msg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_msg"
+                android:textColor="@color/tab_text_color"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <!-- 버튼 7 -->
+        <LinearLayout
             android:id="@+id/btn_end2"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@null"
-            android:scaleType="fitCenter"
-            android:src="@drawable/n_bottom_btn_05"
-            android:contentDescription="종료"
-            tools:src="@drawable/n_bottom_btn_05" />
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/btn_end2" />
+
+            <TextView
+                android:id="@+id/tab_end2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_end2"
+                android:textColor="@color/tab_text_color"
+                android:textSize="12sp" />
+        </LinearLayout>
 
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

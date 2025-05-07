@@ -105,9 +105,9 @@ class MainActivity : AppCompatActivity() {
         val cd = PreferenceUtils.getUserCd()
 
         val btnMap = binding.btnMapping
-        val btn_employment =binding.btnEmploymentXml
+        val btn_employment =binding.btnEmployment
         val btn_contract = binding.btnContract
-        var btnMsg = binding.btnMsgXml
+        var btnMsg = binding.btnMsg
 
         val userGb = PreferenceUtils.getUserGb()
         if (userGb == "6") {
@@ -174,7 +174,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        binding.btnEmploymentXml.setOnClickListener {
+        binding.btnEmployment.setOnClickListener {
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             webView.loadUrl(
@@ -183,7 +183,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        binding.btnMsgXml.setOnClickListener {
+        binding.btnMsg.setOnClickListener {
             if (push != "NOUSER") {
                 val sessionToken = PreferenceUtils.getToken()
                 val headers = mapOf("Authorization" to "Bearer $sessionToken")
@@ -194,7 +194,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.btnHome2Xml.setOnClickListener {
+        binding.btnHome.setOnClickListener {
 
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
