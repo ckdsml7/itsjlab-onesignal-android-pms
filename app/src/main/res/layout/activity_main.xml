@@ -131,30 +131,7 @@
                 android:textColor="@color/tab_text_color"
                 android:textSize="12sp" />
         </LinearLayout>
-        <!-- 버튼 5 -->
-        <LinearLayout
-            android:id="@+id/btn_my"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:orientation="vertical"
-            android:gravity="center"
-            android:clickable="true"
-            android:focusable="true">
 
-            <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
-                android:src="@drawable/btn_my" />
-
-            <TextView
-                android:id="@+id/tab_my"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/tab_my"
-                android:textColor="@color/tab_text_color"
-                android:textSize="12sp" />
-        </LinearLayout>
         <!-- 버튼 6 -->
         <LinearLayout
             android:id="@+id/btn_msg"
@@ -176,6 +153,30 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/tab_msg"
+                android:textColor="@color/tab_text_color"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <!-- 버튼 5 -->
+        <LinearLayout
+            android:id="@+id/btn_my"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:src="@drawable/btn_my" />
+
+            <TextView
+                android:id="@+id/tab_my"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/tab_my"
                 android:textColor="@color/tab_text_color"
                 android:textSize="12sp" />
         </LinearLayout>

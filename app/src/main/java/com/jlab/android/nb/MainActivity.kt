@@ -108,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         val btn_employment =binding.btnEmployment
         val btn_contract = binding.btnContract
         var btnMsg = binding.btnMsg
+        var tab_my = binding.tabMy
 
         val userGb = PreferenceUtils.getUserGb()
         if (userGb == "6") {
@@ -167,6 +168,7 @@ class MainActivity : AppCompatActivity() {
 
         // 버튼 리스너 (기존 코드 유지)
         binding.btnMapping.setOnClickListener {
+            setButtonState(binding.btnMapping)
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             webView.loadUrl(
                 PreferenceUtils.getUrl() + "/NB/prg_mapping?token=$sessionToken&id=$id",
@@ -175,6 +177,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnEmployment.setOnClickListener {
+            setButtonState(binding.btnEmployment)
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             webView.loadUrl(
@@ -185,6 +188,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnMsg.setOnClickListener {
             if (push != "NOUSER") {
+                setButtonState(binding.btnMsg)
                 val sessionToken = PreferenceUtils.getToken()
                 val headers = mapOf("Authorization" to "Bearer $sessionToken")
                 webView.loadUrl(
@@ -195,7 +199,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnHome.setOnClickListener {
-
+            setButtonState(binding.btnHome)
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             val joinMember = intent.getBooleanExtra("joinmember", false)
@@ -244,10 +248,45 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        binding.btnMy.setOnClickListener {
+            setButtonState(binding.btnMy)
+            val sessionToken = PreferenceUtils.getToken()
+            val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            webView.loadUrl(
+                PreferenceUtils.getUrl() + "/nb/my_page?token=$sessionToken&code=&id=$id",
+                headers
+            )
+        }
+
+        binding.btnContract.setOnClickListener {
+            setButtonState(binding.btnContract)
+            val sessionToken = PreferenceUtils.getToken()
+            val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            webView.loadUrl(
+                PreferenceUtils.getUrl() + "/nb/contract_list?token=$sessionToken&code=&id=$id",
+                headers
+            )
+        }
+
         binding.btnEnd2.setOnClickListener {
+            setButtonState(binding.btnEnd2)
             startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
+    }
+
+    // 버튼 상태 설정 헬퍼 함수
+    private fun setButtonState(selectedButton: View) {
+        // 모든 버튼 비활성화
+        binding.btnMapping.isSelected = false
+        binding.btnEmployment.isSelected = false
+        binding.btnMsg.isSelected = false
+        binding.btnHome.isSelected = false
+        binding.btnEnd2.isSelected = false
+        binding.btnMy.isSelected = false
+        binding.btnContract.isSelected = false
+        // 선택된 버튼만 활성화
+        selectedButton.isSelected = true
     }
 
     private fun proceedWithRequest(activity: Activity, userId: String, strPass: String, onSignalId: String) {
