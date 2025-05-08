@@ -57,6 +57,7 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 import androidx.core.net.toUri
+import kotlinx.coroutines.withContext
 
 class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivity.Log"
@@ -522,14 +523,69 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                val sessionToken = PreferenceUtils.getToken()
-                if (sessionToken.isNullOrEmpty()) {
-                    //Log.e(TAG, "Session Token is null or empty")
-                    return null
+                val url = request.url.toString()
+                Log.d(TAG, "Intercepting request: $url")
+
+                // Check if the URL is for a file you want to download
+                if (url.endsWith(".pdf", ignoreCase = true)) {
+                    // Download the file
+                    //downloadFile(url)
+                    downloadAndOpenPdf(url);
+                    return null // Return null to indicate that the WebView should not handle the request
                 }
-                //request.requestHeaders["Authorization"] = "Bearer $sessionToken"
-                //Log.d(TAG, "Request URL: ${request.url}, Headers: ${request.requestHeaders}")
-                return null
+
+                return super.shouldInterceptRequest(view, request)
+            }
+
+            private fun downloadFile(url: String) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        val fileName = url.substring(url.lastIndexOf('/') + 1)
+                        val file = File(getExternalFilesDir(null), fileName)
+
+                        Log.d(TAG, "Downloading file: $url to $file")
+
+                        val request = Request.Builder().url(url).build()
+                        val response = client.newCall(request).execute()
+
+                        if (response.isSuccessful) {
+                            response.body?.byteStream()?.use { input ->
+                                FileOutputStream(file).use { output ->
+                                    input.copyTo(output)
+                                }
+                            }
+
+                            withContext(Dispatchers.Main) {
+                                Toast.makeText(this@MainActivity, "$fileName downloaded", Toast.LENGTH_SHORT).show()
+                                openPdf(file)
+                            }
+                            Log.d(TAG, "File downloaded successfully: $fileName")
+                        } else {
+                            Log.e(TAG, "Failed to download file: ${response.message}")
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error downloading file", e)
+                    }
+                }
+            }
+
+            private fun openPdf(file: File) {
+                val uri = FileProvider.getUriForFile(
+                    this@MainActivity,
+                    "${packageName}.fileprovider",
+                    file
+                )
+
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/pdf")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+
+                if (intent.resolveActivity(packageManager) != null) {
+                    startActivity(intent)
+                } else {
+                    //Toast.makeText(this, "No PDF viewer found", Toast.LENGTH_SHORT).show()
+                }
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
