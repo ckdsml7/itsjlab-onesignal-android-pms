@@ -4,10 +4,13 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.text.TextUtils
 import android.util.Log
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.jlab.android.nb.databinding.ActivityLoginBinding
+import com.jlab.android.nb.databinding.ActivityMainBinding
 import com.jlab.android.nb.utils.PreferenceUtils
 import com.onesignal.OneSignal
 import kotlinx.coroutines.CoroutineScope
@@ -62,6 +65,16 @@ class LoginActivity : AppCompatActivity() {
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val userId = PreferenceUtils.getUserId()
+        val password = PreferenceUtils.getPassword()
+        if (!TextUtils.isEmpty(userId) && !TextUtils.isEmpty(password)){
+            binding.btnExit.visibility = View.VISIBLE
+            binding.btnLogout.visibility = View.VISIBLE
+        }
+        else{
+            binding.btnExit.visibility = View.GONE
+            binding.btnLogout.visibility = View.GONE
+        }
         binding.btnLogin.setOnClickListener {
             val email = binding.etUserId.text.toString().trim()
             val password = binding.etPassword.text.toString().trim()
@@ -88,7 +101,7 @@ class LoginActivity : AppCompatActivity() {
             if (email.isNotEmpty() && password.isNotEmpty()) {
                 makeGetRequest(this@LoginActivity, email, password)
             } else {
-                Toast.makeText(this, "이메일, 비밀번호, 학교를 입력하세요.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "아이디와 비밀번호를 입력하세요.", Toast.LENGTH_SHORT).show()
             }
         }
 

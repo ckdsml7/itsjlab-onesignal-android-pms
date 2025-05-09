@@ -135,6 +135,7 @@
                     app:layout_constraintVertical_bias="0.126" />
 
                 <!-- Horizontal LinearLayout for Exit and Logout buttons -->
+                <!-- Horizontal LinearLayout for Exit and Logout buttons -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="43dp"
@@ -148,8 +149,9 @@
                         android:id="@+id/btnLogout"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
+                        android:layout_marginLeft="5dp"
+                        android:layout_marginRight="7.5dp"
                         android:layout_weight="1"
-                        android:layout_marginRight="35dp"
                         android:autoText="false"
                         android:background="@drawable/solid_button"
                         android:fontFamily="sans-serif-medium"
@@ -164,7 +166,8 @@
                         android:id="@+id/btnExit"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_marginLeft="5dp"
+                        android:layout_marginLeft="7.5dp"
+                        android:layout_marginRight="5dp"
                         android:layout_weight="1"
                         android:autoText="false"
                         android:background="@drawable/solid_button"

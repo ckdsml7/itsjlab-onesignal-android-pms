@@ -94,6 +94,7 @@ class MainActivity : AppCompatActivity() {
     private var mFilePathCallback: ValueCallback<Array<Uri>>? = null
     private val FILECHOOSER_RESULTCODE = 1001
 
+    @SuppressLint("SuspiciousIndentation")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -167,6 +168,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        setButtonState(binding.btnHome)
+
         // 버튼 리스너 (기존 코드 유지)
         binding.btnMapping.setOnClickListener {
             setButtonState(binding.btnMapping)
@@ -203,15 +206,10 @@ class MainActivity : AppCompatActivity() {
             setButtonState(binding.btnHome)
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
-            val joinMember = intent.getBooleanExtra("joinmember", false)
-            if (joinMember) {
-                webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership", headers)
-            } else {
                 webView.loadUrl(
                     PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id&cd=$cd",
                     headers
                 )
-            }
 
             CoroutineScope(Dispatchers.Main).launch {
                 val onSignalId = OneSignal.User.onesignalId
@@ -529,8 +527,8 @@ class MainActivity : AppCompatActivity() {
                 // Check if the URL is for a file you want to download
                 if (url.endsWith(".pdf", ignoreCase = true)) {
                     // Download the file
-                    //downloadFile(url)
-                    downloadAndOpenPdf(url);
+                    downloadFile(url)
+                    //downloadAndOpenPdf(url);
                     return null // Return null to indicate that the WebView should not handle the request
                 }
 
