@@ -66,7 +66,7 @@
                         android:imeOptions="actionNext|flagNoExtractUi"
                         android:inputType="text"
                         android:maxLines="1"
-                        android:textColor="#757575"
+                        android:textColor="@color/background_600"
                         android:textSize="14sp"
                         tools:ignore="TouchTargetSizeCheck" />
                 </com.google.android.material.textfield.TextInputLayout>

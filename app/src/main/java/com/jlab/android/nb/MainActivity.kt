@@ -27,6 +27,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.FileProvider
 import com.jlab.android.nb.databinding.ActivityMainBinding
 import com.jlab.android.nb.utils.FileProviderSupport
@@ -97,6 +98,8 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SuspiciousIndentation")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -191,15 +194,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnMsg.setOnClickListener {
-            if (push != "NOUSER") {
-                setButtonState(binding.btnMsg)
-                val sessionToken = PreferenceUtils.getToken()
-                val headers = mapOf("Authorization" to "Bearer $sessionToken")
-                webView.loadUrl(
-                    PreferenceUtils.getUrl() + "/nb/prg_memo_list?token=$sessionToken&code=&id=$id",
-                    headers
-                )
-            }
+            setButtonState(binding.btnMsg)
+            val sessionToken = PreferenceUtils.getToken()
+            val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            webView.loadUrl(
+                PreferenceUtils.getUrl() + "/nb/prg_memo_list?token=$sessionToken&code=&id=$id",
+                headers
+            )
         }
 
         binding.btnHome.setOnClickListener {
@@ -376,10 +377,10 @@ class MainActivity : AppCompatActivity() {
                 Log.d(TAG, "shouldOverrideUrlLoading: $url")
 
                 // PDF 다운로드 및 열기
-                if (url.endsWith(".pdf", ignoreCase = true)) {
-                    downloadAndOpenPdf(url)
-                    return true
-                }
+//                if (url.endsWith(".pdf", ignoreCase = true)) {
+//                    downloadAndOpenPdf(url)
+//                    return true
+//                }
 
                 // ReportViewer.aspx를 외부 브라우저에서 열기
                 if (url.contains("ReportViewer.aspx")) {
@@ -531,6 +532,7 @@ class MainActivity : AppCompatActivity() {
                     //downloadAndOpenPdf(url);
                     return null // Return null to indicate that the WebView should not handle the request
                 }
+
 
                 return super.shouldInterceptRequest(view, request)
             }
