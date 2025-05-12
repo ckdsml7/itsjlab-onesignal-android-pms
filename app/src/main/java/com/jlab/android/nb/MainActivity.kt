@@ -144,11 +144,13 @@ class MainActivity : AppCompatActivity() {
             // onesignalId 대기
             delay(1000) // SDK 초기화 및 onesignalId 생성 대기
             val onSignalId = OneSignal.User.onesignalId
-            Toast.makeText(
-                this@MainActivity,
-                "onesignalId: $onSignalId, id:$id",
-                Toast.LENGTH_SHORT
-            ).show()
+
+//            Toast.makeText(
+//                this@MainActivity,
+//                "onesignalId: $onSignalId, id:$id",
+//                Toast.LENGTH_SHORT
+//            ).show()
+
             Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
 
             if (onSignalId.isNotEmpty()) {
@@ -224,12 +226,12 @@ class MainActivity : AppCompatActivity() {
                     OneSignal.User.pushSubscription.optIn()
                     delay(500)
 
-                    Toast.makeText(
-                        this@MainActivity,
-                        "onesignalId: $onSignalId, id:$id",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
+//                    Toast.makeText(
+//                        this@MainActivity,
+//                        "onesignalId: $onSignalId, id:$id",
+//                        Toast.LENGTH_SHORT
+//                    ).show()
+//                    Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
 
                    // proceedWithRequest(this@MainActivity, id, PreferenceUtils.getPassword() , onSignalId)
                 }
@@ -373,6 +375,36 @@ class MainActivity : AppCompatActivity() {
         // WebViewClient 설정
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val url = request.url.toString()
+                Log.d(TAG, "shouldOverrideUrlLoading: $url")
+
+                // Check if the URL is for a PDF and if it's a user-initiated action
+                if (url.endsWith(".pdf", ignoreCase = true) && request.isForMainFrame) {
+                    // User explicitly clicked a link to download a PDF
+                    //downloadAndOpenPdf(url)
+                    return true
+                }
+
+                // ReportViewer.aspx to be opened in an external browser
+                if (url.contains("ReportViewer.aspx")) {
+                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                    startActivity(intent)
+                    Log.d(TAG, "Opening ReportViewer in external browser: $url")
+                    return true
+                }
+
+                // Other links to be opened in an external browser
+                if (request.isForMainFrame && !url.startsWith(PreferenceUtils.getUrl())) {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    startActivity(intent)
+                    Log.d(TAG, "Opening external link: $url")
+                    return true
+                }
+
+                return false
+            }
+
+            private fun shouldOverrideUrlLoading2(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 Log.d(TAG, "shouldOverrideUrlLoading: $url")
 
@@ -528,8 +560,8 @@ class MainActivity : AppCompatActivity() {
                 // Check if the URL is for a file you want to download
                 if (url.endsWith(".pdf", ignoreCase = true)) {
                     // Download the file
-                    downloadFile(url)
-                    //downloadAndOpenPdf(url);
+                    //downloadFile(url)
+                    downloadAndOpenPdf(url);
                     return null // Return null to indicate that the WebView should not handle the request
                 }
 
@@ -842,7 +874,7 @@ class MainActivity : AppCompatActivity() {
 
                     runOnUiThread {
                         if (response.isSuccessful) {
-                            Toast.makeText(this@MainActivity, "POST 요청 성공!", Toast.LENGTH_SHORT).show()
+                           // Toast.makeText(this@MainActivity, "POST 요청 성공!", Toast.LENGTH_SHORT).show()
                         } else {
                             Toast.makeText(
                                 this@MainActivity,
@@ -904,7 +936,7 @@ class MainActivity : AppCompatActivity() {
 
                     runOnUiThread {
                         if (response.isSuccessful) {
-                            Toast.makeText(this@MainActivity, "GET 요청 성공! $sessionToken", Toast.LENGTH_LONG).show()
+                           //Toast.makeText(this@MainActivity, "GET 요청 성공! $sessionToken", Toast.LENGTH_LONG).show()
                         } else {
                             Toast.makeText(
                                 this@MainActivity,
