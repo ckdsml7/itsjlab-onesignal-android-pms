@@ -719,11 +719,13 @@ class MainActivity : AppCompatActivity() {
                 val contentIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
                     addCategory(Intent.CATEGORY_OPENABLE)
                     type = getMimeType(fileChooserParams?.acceptTypes) ?: "*/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true) // Allow multiple file selection
                 }
                 intents.add(contentIntent)
 
                 val pickIntent = Intent(Intent.ACTION_PICK).apply {
                     type = getMimeType(fileChooserParams?.acceptTypes) ?: "*/*"
+                    putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true) // Allow multiple file selection
                 }
                 intents.add(pickIntent)
 
@@ -780,16 +782,19 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == FILECHOOSER_RESULTCODE) {
             if (mFilePathCallback == null) return
             if (resultCode == Activity.RESULT_OK) {
-                // Handle the selected file(s)
-                val results: Array<Uri>? = if (data == null) {
-                    null // Handle camera capture or other cases with no data
-                } else {
-                    val uri = data.data
-                    if (uri != null) arrayOf(uri) else null
+                val results: Array<Uri>? = data?.let {
+                    if (it.clipData != null) {
+                        // Multiple files selected
+                        val count = it.clipData!!.itemCount
+                        val uris = Array(count) { i -> it.clipData!!.getItemAt(i).uri }
+                        uris
+                    } else {
+                        // Single file selected
+                        it.data?.let { uri -> arrayOf(uri) }
+                    }
                 }
                 mFilePathCallback?.onReceiveValue(results)
             } else {
-                // User cancelled the file selection
                 mFilePathCallback?.onReceiveValue(null)
             }
             mFilePathCallback = null
