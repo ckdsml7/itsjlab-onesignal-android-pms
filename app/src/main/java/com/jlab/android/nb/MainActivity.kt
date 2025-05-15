@@ -59,6 +59,27 @@ import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 import androidx.core.net.toUri
 import kotlinx.coroutines.withContext
+import android.webkit.JavascriptInterface
+
+class WebAppInterface(private val activity: MainActivity) {
+
+    @JavascriptInterface
+    fun triggerButtonClick(buttonName: String) {
+        activity.runOnUiThread {
+            when (buttonName) {
+                "btnEnd2" -> activity.binding.btnEnd2.performClick()
+                "btnMapping" -> activity.binding.btnMapping.performClick()
+                "btnEmployment" -> activity.binding.btnEmployment.performClick()
+                "btnMsg" -> activity.binding.btnMsg.performClick()
+                "btnHome" -> activity.binding.btnHome.performClick()
+                "btnMy" -> activity.binding.btnMy.performClick()
+                "btnContract" -> activity.binding.btnContract.performClick()
+                // Add more cases for other buttons as needed
+                else -> Log.w("WebAppInterface", "Unknown button: $buttonName")
+            }
+        }
+    }
+}
 
 class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivity.Log"
@@ -90,7 +111,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private lateinit var binding: ActivityMainBinding
+    internal lateinit var binding: ActivityMainBinding
     private lateinit var webView: WebView
     private var mFilePathCallback: ValueCallback<Array<Uri>>? = null
     private val FILECHOOSER_RESULTCODE = 1001
@@ -99,10 +120,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
+        binding.bottomMenu.visibility = View.GONE
 
         val sessionToken = PreferenceUtils.getToken()
         val id = PreferenceUtils.getUserId()
@@ -165,8 +185,10 @@ class MainActivity : AppCompatActivity() {
             // 초기 URL 로드
             val joinMember = intent.getBooleanExtra("joinmember", false)
             if (joinMember) {
+                binding.bottomMenu.visibility = View.GONE
                 webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
             } else {
+                binding.bottomMenu.visibility = View.VISIBLE
                 webView.loadUrl(
                     PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
                 )
@@ -367,6 +389,9 @@ class MainActivity : AppCompatActivity() {
             setSupportMultipleWindows(true)
             setSupportZoom(false)
         }
+
+        // Add the JavaScript interface
+        webView.addJavascriptInterface(WebAppInterface(this), "AndroidInterface")
 
         if (Build.VERSION.SDK_INT > Build.VERSION_CODES.HONEYCOMB) {
             webView.settings.displayZoomControls = false

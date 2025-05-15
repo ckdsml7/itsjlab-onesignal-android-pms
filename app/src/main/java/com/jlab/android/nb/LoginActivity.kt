@@ -72,10 +72,18 @@ class LoginActivity : AppCompatActivity() {
         if (!TextUtils.isEmpty(userId) && !TextUtils.isEmpty(password)){
             binding.btnExit.visibility = View.VISIBLE
             binding.btnLogout.visibility = View.VISIBLE
+            binding.btnRegister.visibility = View.GONE
+            binding.btnLogin.visibility = View.GONE
+            binding.etUserId.visibility = View.GONE
+            binding.etPassword.visibility = View.GONE
         }
         else{
             binding.btnExit.visibility = View.GONE
             binding.btnLogout.visibility = View.GONE
+            binding.btnRegister.visibility = View.VISIBLE
+            binding.btnLogin.visibility = View.VISIBLE
+            binding.etUserId.visibility = View.VISIBLE
+            binding.etPassword.visibility = View.VISIBLE
         }
         binding.btnLogin.setOnClickListener {
             val email = binding.etUserId.text.toString().trim()
