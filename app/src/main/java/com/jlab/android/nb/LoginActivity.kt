@@ -129,8 +129,6 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.btnLogout.setOnClickListener {
-            PreferenceUtils.setUserId("")
-            PreferenceUtils.setPassword("")
             PreferenceUtils.clear()
             OneSignal.logout()
             finish()

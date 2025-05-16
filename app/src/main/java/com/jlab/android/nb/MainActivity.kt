@@ -229,6 +229,9 @@ class MainActivity : AppCompatActivity() {
                     headers
                 )
 
+             // Call clearNotificationBadge from MainApplication
+            (applicationContext as MainApplication).clearNotificationBadge()    
+
             CoroutineScope(Dispatchers.Main).launch {
                 val onSignalId = OneSignal.User.onesignalId
                 if(onSignalId == ""){

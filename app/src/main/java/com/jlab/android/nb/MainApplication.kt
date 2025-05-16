@@ -69,8 +69,7 @@ class MainApplication : Application() {
     }
 
     // 뱃지 초기화 메서드
-    @SuppressLint("ServiceCast")
-    private fun clearNotificationBadge() {
+    fun clearNotificationBadge() {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancelAll() // 모든 알림 제거
         Log.d(TAG, "All notifications cleared to reset badge")
