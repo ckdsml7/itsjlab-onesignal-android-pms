@@ -162,15 +162,8 @@ class MainActivity : AppCompatActivity() {
 
         CoroutineScope(Dispatchers.Main).launch {
             // onesignalId 대기
-            delay(1000) // SDK 초기화 및 onesignalId 생성 대기
+            delay(500) // SDK 초기화 및 onesignalId 생성 대기
             val onSignalId = OneSignal.User.onesignalId
-
-//            Toast.makeText(
-//                this@MainActivity,
-//                "onesignalId: $onSignalId, id:$id",
-//                Toast.LENGTH_SHORT
-//            ).show()
-
             Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
 
             if (onSignalId.isNotEmpty()) {
@@ -238,22 +231,30 @@ class MainActivity : AppCompatActivity() {
 
             CoroutineScope(Dispatchers.Main).launch {
                 val onSignalId = OneSignal.User.onesignalId
+                if(onSignalId == ""){
+                    Toast.makeText(
+                        this@MainActivity,
+                        "onesignal:${OneSignal.User.pushSubscription.optedIn}, ${onSignalId}, id:$id",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    Log.d(TAG, "(Main)onesignalId:${onSignalId}, id:$id")
+                    return@launch
+                }
                 Log.d(TAG, "push:$push , onSignalId: $onSignalId")
-                if (push == "NOUSER" || push == "NONALARM") {
+                if (push == "NOUSER" || push == "AndroidPush_NONALARM") {
                     OneSignal.login(id)
-                    delay(500)
                     OneSignal.User.addTag("push", "1")
                     Log.d(TAG, "로그인 시도 :$id")
                     delay(500)
                     OneSignal.User.pushSubscription.optIn()
                     delay(500)
 
-//                    Toast.makeText(
-//                        this@MainActivity,
-//                        "onesignalId: $onSignalId, id:$id",
-//                        Toast.LENGTH_SHORT
-//                    ).show()
-//                    Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
+                    Toast.makeText(
+                        this@MainActivity,
+                        "onesignal:${OneSignal.User.pushSubscription.optedIn}, ${onSignalId}, id:$id",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    Log.d(TAG, "(Main)onesignalId:${onSignalId}, id:$id")
 
                    // proceedWithRequest(this@MainActivity, id, PreferenceUtils.getPassword() , onSignalId)
                 }

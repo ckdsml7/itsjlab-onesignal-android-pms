@@ -93,6 +93,7 @@ class LoginActivity : AppCompatActivity() {
             CoroutineScope(Dispatchers.Main).launch {
 
                 if (onSignalId != "") {
+                    OneSignal.login(email)
                     delay(500)
                     OneSignal.User.pushSubscription.optIn()
 
@@ -104,7 +105,6 @@ class LoginActivity : AppCompatActivity() {
                     Log.d(TAG, "(Login)onesignalId:$onSignalId, id:$email")
                 }
                 else{
-                    OneSignal.User.pushSubscription.optOut()
                     Log.d(TAG, "optOut!!!")
                 }
             }
@@ -129,8 +129,10 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.btnLogout.setOnClickListener {
-            OneSignal.logout()
+            PreferenceUtils.setUserId("")
+            PreferenceUtils.setPassword("")
             PreferenceUtils.clear()
+            OneSignal.logout()
             finish()
         }
     }

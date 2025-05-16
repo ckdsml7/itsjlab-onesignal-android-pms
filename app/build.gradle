@@ -24,8 +24,8 @@ android {
         viewBinding {
             enabled = true
         }
-        applicationId "com.jlab.nb.march4"
-        minSdk 29
+        applicationId "com.jlab.nb.march5"
+        minSdk 33
         targetSdk 34
         versionCode 1
         versionName "1.0"
