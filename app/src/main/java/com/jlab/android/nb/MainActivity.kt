@@ -64,6 +64,7 @@ import kotlinx.coroutines.withContext
 import android.webkit.JavascriptInterface
 import android.widget.TextView
 import android.os.Looper
+import com.jlab.android.nb.LoginActivity
 import com.onesignal.user.state.IUserStateObserver
 import com.onesignal.user.state.UserChangedState
 
@@ -191,8 +192,13 @@ class MainActivity : AppCompatActivity() {
             listOf("6202500250", "michelle99", "120230001432023001012025101102000011", "0110200001", "[교육기부]동물 친구들과 함께하는 올림픽 놀이", "1202300014", "서정대학교 산학협력단", "서정대학교", "대화초", "3202300101", "대화초등학교", "김소연", "화,목,", "12:00", "21:23")
         )
         //val jsonData = JSONArray(data.map { JSONArray(it) }).toString()
+        OneSignalGetId()
 
-        CoroutineScope(Dispatchers.Main).launch {
+//        waitForOneSignalId { onesignalId ->
+//            Log.d(TAG, "onesignalId: $onesignalId")
+//        }
+
+//        CoroutineScope(Dispatchers.Main).launch {
             // 초기 URL 로드
             val joinMember = intent.getBooleanExtra("joinmember", false)
             showLoadingOverlay()
@@ -205,39 +211,26 @@ class MainActivity : AppCompatActivity() {
                     PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
                 )
             }
-        }
+  //      }
 
-        val onesignalId = OneSignal.User.onesignalId
-        if (!onesignalId.isNullOrEmpty()) {
-            val onSignalId = OneSignal.User.onesignalId
-            val externalId = OneSignal.User.externalId
-            Log.d(TAG, "push:$push , onSignalId: $onSignalId externalId: $externalId")
-
-            if (push == "NOUSER" || push == "AndroidPush_NONALARM") {
-                OneSignal.login(id)
-                OneSignal.User.addTag("push", "1")
-                Log.d(TAG, "로그인 시도 :$id")
-                OneSignal.User.pushSubscription.optIn()
-//for debug
-//                    Toast.makeText(
-//                        this@MainActivity,
-//                        "onesignal:${OneSignal.User.pushSubscription.optedIn}, ${onSignalId}, id:$id",
-//                        Toast.LENGTH_SHORT
-//                    ).show()
-                Log.d(TAG, "(Main)onesignalId:${onSignalId}, id:$id")
-            }
-            else if (push != null) {
-                if (!push.contains("AndroidPush_NOALARM")) {
-                    OneSignal.login(id)
-                    OneSignal.User.addTag("push", "1")
-                    OneSignal.User.pushSubscription.optIn()
-                    Log.d(TAG, "구독 활성화:$id")
-                }
-            }
-
-        } else {
-            Log.d(TAG, "onesignalId not yet available, waiting for observer...")
-        }
+//        val onesignalId = OneSignal.User.onesignalId
+//        if (!onesignalId.isNullOrEmpty()) {
+//            val onSignalId = OneSignal.User.onesignalId
+//            val externalId = OneSignal.User.externalId
+//
+//            OneSignal.login(id)
+//            OneSignal.User.pushSubscription.optIn()
+//            Log.d(TAG, "(Main)push:$push , onSignalId: $onSignalId externalId: $externalId , id:$id")
+////for debug
+////                    Toast.makeText(
+////                        this@MainActivity,
+////                        "onesignal:${OneSignal.User.pushSubscription.optedIn}, ${onSignalId}, id:$id",
+////                        Toast.LENGTH_SHORT
+////                    ).show()
+//
+//        } else {
+//            Log.d(TAG, "onesignalId not yet available, waiting for observer...")
+//        }
 
         setButtonState(binding.btnHome)
 
@@ -314,6 +307,33 @@ class MainActivity : AppCompatActivity() {
             //startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
+    }
+
+    fun OneSignalGetId(){
+        val onSignalId = OneSignal.User.onesignalId
+        var id = PreferenceUtils.getUserId()
+        if(onSignalId != "") {
+            OneSignal.login(id)
+            OneSignal.User.pushSubscription.optIn()
+        }
+
+        OneSignal.User.pushSubscription.optIn()
+        var optedIn = OneSignal.User.pushSubscription.optedIn
+        val externalId = OneSignal.User.externalId
+        Log.d(TAG, "(OneSignalGetId)onesignalId:$onSignalId, optedIn:$optedIn externalId:$externalId")
+    }
+    fun waitForOneSignalId(onResult: (String?) -> Unit) {
+        val handler = Handler(Looper.getMainLooper())
+        fun check() {
+            val onesignalId = OneSignal.User.onesignalId
+            if (!onesignalId.isNullOrEmpty()) {
+                onResult(onesignalId)
+            } else {
+                handler.postDelayed({ check() }, 1000) // 1초 후 재시도
+            }
+            Log.d(TAG, "waitForOneSignalId $onesignalId")
+        }
+        check()
     }
 
     // 버튼 상태 설정 헬퍼 함수
@@ -667,7 +687,6 @@ class MainActivity : AppCompatActivity() {
             }
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 Log.d(TAG, "onPageStarted: $url")
-                showLoadingOverlay()
                 super.onPageStarted(view, url, favicon)
             }
             override fun onPageFinished(view: WebView?, url: String?) {

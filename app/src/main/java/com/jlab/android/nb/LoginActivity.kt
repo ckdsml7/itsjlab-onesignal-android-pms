@@ -11,12 +11,11 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.jlab.android.nb.databinding.ActivityLoginBinding
-import com.jlab.android.nb.databinding.ActivityMainBinding
 import com.jlab.android.nb.utils.PreferenceUtils
 import com.onesignal.OneSignal
+import com.onesignal.user.state.UserChangedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Callback
@@ -69,6 +68,9 @@ class LoginActivity : AppCompatActivity() {
 
         val userId = PreferenceUtils.getUserId()
         val password = PreferenceUtils.getPassword()
+
+        OneSignal.login(userId);
+
         if (!TextUtils.isEmpty(userId) && !TextUtils.isEmpty(password)){
             binding.btnExit.visibility = View.VISIBLE
             binding.btnLogout.visibility = View.VISIBLE
@@ -85,29 +87,11 @@ class LoginActivity : AppCompatActivity() {
             binding.etUserId.visibility = View.VISIBLE
             binding.etPassword.visibility = View.VISIBLE
         }
+
         binding.btnLogin.setOnClickListener {
             val email = binding.etUserId.text.toString().trim()
             val password = binding.etPassword.text.toString().trim()
 
-            val onSignalId = OneSignal.User.onesignalId
-            CoroutineScope(Dispatchers.Main).launch {
-
-                if (onSignalId != "") {
-                    OneSignal.login(email)
-                    delay(500)
-                    OneSignal.User.pushSubscription.optIn()
-
-                    Toast.makeText(
-                        this@LoginActivity,
-                        "onesignalId: $onSignalId, id:$email",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    Log.d(TAG, "(Login)onesignalId:$onSignalId, id:$email")
-                }
-                else{
-                    Log.d(TAG, "optOut!!!")
-                }
-            }
             if (email.isNotEmpty() && password.isNotEmpty()) {
                 makeGetRequest(this@LoginActivity, email, password)
             } else {
@@ -130,6 +114,7 @@ class LoginActivity : AppCompatActivity() {
 
         binding.btnLogout.setOnClickListener {
             PreferenceUtils.clear()
+            OneSignal.User.pushSubscription.optOut()
             OneSignal.logout()
             finish()
         }
@@ -155,15 +140,12 @@ class LoginActivity : AppCompatActivity() {
                 val permissionGranted = OneSignal.Notifications.permission
                 Log.d(TAG, "푸시 권한 상태: $permissionGranted")
 
-//                if (onSignalId.isNotEmpty()) {
-//                    OneSignal.login(userId);
-//                    delay(500)
-//                    OneSignal.User.addTag("push", "1")
-//                    delay(500)
-//
-//                    Log.d(TAG, "onesignalId 확인 중: $onSignalId")
-//                    OneSignal.User.pushSubscription.optIn()
-//                }
+                if (onSignalId.isNotEmpty()) {
+                    OneSignal.login(userId);
+                    OneSignal.User.addTag("push", "1")
+                    OneSignal.User.pushSubscription.optIn()
+                }
+                Log.d(TAG, "onesignalId 확인 중: $onSignalId")
 
                 proceedWithRequest(activity, userId, strPass, onSignalId)
                 return@launch
