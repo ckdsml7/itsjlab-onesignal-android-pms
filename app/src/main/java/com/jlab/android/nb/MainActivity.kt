@@ -7,10 +7,12 @@ import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
 import android.provider.MediaStore
 import android.util.Base64
 import android.util.Log
@@ -60,6 +62,10 @@ import javax.net.ssl.X509TrustManager
 import androidx.core.net.toUri
 import kotlinx.coroutines.withContext
 import android.webkit.JavascriptInterface
+import android.widget.TextView
+import android.os.Looper
+import com.onesignal.user.state.IUserStateObserver
+import com.onesignal.user.state.UserChangedState
 
 class WebAppInterface(private val activity: MainActivity) {
 
@@ -79,10 +85,33 @@ class WebAppInterface(private val activity: MainActivity) {
             }
         }
     }
+
+    @JavascriptInterface
+    fun showToast(message: String) {
+        activity.runOnUiThread {
+            Toast.makeText(activity, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+    @JavascriptInterface
+    fun logOut(param: String) {
+        activity.runOnUiThread {
+            PreferenceUtils.clear()
+            OneSignal.logout()
+            // 로그아웃 후 이동 등 추가 동작
+            val intent = Intent(activity, LoginActivity::class.java)
+            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            activity.startActivity(intent)
+            activity.finish()
+        }
+    }
 }
 
 class MainActivity : AppCompatActivity() {
     private val TAG = "MainActivity.Log"
+    private lateinit var loadingOverlay: View
+    private lateinit var delayMessage: TextView
+    private var loadingHandler: Handler? = null
+    private var delayRunnable: Runnable? = null
 
     private val trustAllCerts = arrayOf<TrustManager>(@SuppressLint("CustomX509TrustManager")
     object : X509TrustManager {
@@ -124,6 +153,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.bottomMenu.visibility = View.GONE
 
+        loadingOverlay = findViewById(R.id.loadingOverlay)
+        delayMessage = findViewById(R.id.delayMessage)
+
         val sessionToken = PreferenceUtils.getToken()
         val id = PreferenceUtils.getUserId()
         val push = PreferenceUtils.getPush()
@@ -161,22 +193,9 @@ class MainActivity : AppCompatActivity() {
         //val jsonData = JSONArray(data.map { JSONArray(it) }).toString()
 
         CoroutineScope(Dispatchers.Main).launch {
-            // onesignalId 대기
-            delay(500) // SDK 초기화 및 onesignalId 생성 대기
-            val onSignalId = OneSignal.User.onesignalId
-            Log.d(TAG, "(Main)onesignalId:$onSignalId, id:$id")
-
-            if (onSignalId.isNotEmpty()) {
-                OneSignal.login(id)
-                delay(500) // login 완료 대기
-                OneSignal.User.pushSubscription.optIn()
-                delay(100) // optIn 완료 대기
-                val optin = OneSignal.User.pushSubscription.optedIn
-                Log.d(TAG, "onesignalId 확인 중: $onSignalId , push: $optin ")
-            }
-
             // 초기 URL 로드
             val joinMember = intent.getBooleanExtra("joinmember", false)
+            showLoadingOverlay()
             if (joinMember) {
                 binding.bottomMenu.visibility = View.GONE
                 webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
@@ -188,12 +207,45 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val onesignalId = OneSignal.User.onesignalId
+        if (!onesignalId.isNullOrEmpty()) {
+            val onSignalId = OneSignal.User.onesignalId
+            val externalId = OneSignal.User.externalId
+            Log.d(TAG, "push:$push , onSignalId: $onSignalId externalId: $externalId")
+
+            if (push == "NOUSER" || push == "AndroidPush_NONALARM") {
+                OneSignal.login(id)
+                OneSignal.User.addTag("push", "1")
+                Log.d(TAG, "로그인 시도 :$id")
+                OneSignal.User.pushSubscription.optIn()
+//for debug
+//                    Toast.makeText(
+//                        this@MainActivity,
+//                        "onesignal:${OneSignal.User.pushSubscription.optedIn}, ${onSignalId}, id:$id",
+//                        Toast.LENGTH_SHORT
+//                    ).show()
+                Log.d(TAG, "(Main)onesignalId:${onSignalId}, id:$id")
+            }
+            else if (push != null) {
+                if (!push.contains("AndroidPush_NOALARM")) {
+                    OneSignal.login(id)
+                    OneSignal.User.addTag("push", "1")
+                    OneSignal.User.pushSubscription.optIn()
+                    Log.d(TAG, "구독 활성화:$id")
+                }
+            }
+
+        } else {
+            Log.d(TAG, "onesignalId not yet available, waiting for observer...")
+        }
+
         setButtonState(binding.btnHome)
 
         // 버튼 리스너 (기존 코드 유지)
         binding.btnMapping.setOnClickListener {
             setButtonState(binding.btnMapping)
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            showLoadingOverlay()
             webView.loadUrl(
                 PreferenceUtils.getUrl() + "/NB/prg_mapping?token=$sessionToken&id=$id",
                 headers
@@ -204,6 +256,7 @@ class MainActivity : AppCompatActivity() {
             setButtonState(binding.btnEmployment)
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            showLoadingOverlay()
             webView.loadUrl(
                 PreferenceUtils.getUrl() + "/NB/work_list?token=$sessionToken&id=$id",
                 headers
@@ -214,72 +267,31 @@ class MainActivity : AppCompatActivity() {
             setButtonState(binding.btnMsg)
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            showLoadingOverlay()
             webView.loadUrl(
                 PreferenceUtils.getUrl() + "/nb/prg_memo_list?token=$sessionToken&code=&id=$id",
                 headers
             )
+            // Call clearNotificationBadge from MainApplication
+            (applicationContext as MainApplication).clearNotificationBadge()
         }
 
         binding.btnHome.setOnClickListener {
             setButtonState(binding.btnHome)
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            showLoadingOverlay()
                 webView.loadUrl(
                     PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id&cd=$cd",
                     headers
                 )
-
-             // Call clearNotificationBadge from MainApplication
-            (applicationContext as MainApplication).clearNotificationBadge()    
-
-            CoroutineScope(Dispatchers.Main).launch {
-                val onSignalId = OneSignal.User.onesignalId
-                if(onSignalId == ""){
-                    Toast.makeText(
-                        this@MainActivity,
-                        "onesignal:${OneSignal.User.pushSubscription.optedIn}, ${onSignalId}, id:$id",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    Log.d(TAG, "(Main)onesignalId:${onSignalId}, id:$id")
-                    return@launch
-                }
-                Log.d(TAG, "push:$push , onSignalId: $onSignalId")
-                if (push == "NOUSER" || push == "AndroidPush_NONALARM") {
-                    OneSignal.login(id)
-                    OneSignal.User.addTag("push", "1")
-                    Log.d(TAG, "로그인 시도 :$id")
-                    delay(500)
-                    OneSignal.User.pushSubscription.optIn()
-                    delay(500)
-
-                    Toast.makeText(
-                        this@MainActivity,
-                        "onesignal:${OneSignal.User.pushSubscription.optedIn}, ${onSignalId}, id:$id",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    Log.d(TAG, "(Main)onesignalId:${onSignalId}, id:$id")
-
-                   // proceedWithRequest(this@MainActivity, id, PreferenceUtils.getPassword() , onSignalId)
-                }
-                else if (push != null) {
-                    if (!push.contains("AndroidPush_NOALARM")) {
-                        OneSignal.login(id)
-                        delay(500)
-                        OneSignal.User.addTag("push", "1")
-                        delay(500)
-                        OneSignal.User.pushSubscription.optIn()
-                        Log.d(TAG, "구독 활성화:$id")
-
-                      //  proceedWithRequest(this@MainActivity, id, PreferenceUtils.getPassword() , onSignalId)
-                    }
-                }
-            }
         }
 
         binding.btnMy.setOnClickListener {
             setButtonState(binding.btnMy)
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            showLoadingOverlay()
             webView.loadUrl(
                 PreferenceUtils.getUrl() + "/nb/my_page?token=$sessionToken&code=&id=$id",
                 headers
@@ -290,6 +302,7 @@ class MainActivity : AppCompatActivity() {
             setButtonState(binding.btnContract)
             val sessionToken = PreferenceUtils.getToken()
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
+            showLoadingOverlay()
             webView.loadUrl(
                 PreferenceUtils.getUrl() + "/nb/contract_list?token=$sessionToken&code=&id=$id",
                 headers
@@ -298,7 +311,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnEnd2.setOnClickListener {
             setButtonState(binding.btnEnd2)
-            startActivity(Intent(this, LoginActivity::class.java))
+            //startActivity(Intent(this, LoginActivity::class.java))
             finish()
         }
     }
@@ -327,9 +340,9 @@ class MainActivity : AppCompatActivity() {
 
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                Log.e(TAG, "GET 요청 실패", e)
+                Log.e(TAG, "요청 실패", e)
                 runOnUiThread {
-                    Toast.makeText(activity, "GET 요청 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, "요청 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
             }
 
@@ -405,7 +418,11 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
-                Log.d(TAG, "shouldOverrideUrlLoading: $url")
+                if (url.contains("ReportViewer.aspx")) {
+                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                    startActivity(intent)
+                    return true
+                }
 
                 // Check if the URL is for a PDF and if it's a user-initiated action
                 if (url.endsWith(".pdf", ignoreCase = true) && request.isForMainFrame) {
@@ -415,12 +432,12 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 // ReportViewer.aspx to be opened in an external browser
-                if (url.contains("ReportViewer.aspx")) {
-                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-                    startActivity(intent)
-                    Log.d(TAG, "Opening ReportViewer in external browser: $url")
-                    return true
-                }
+//                if (url.contains("ReportViewer.aspx")) {
+//                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+//                    startActivity(intent)
+//                    Log.d(TAG, "Opening ReportViewer in external browser: $url")
+//                    return true
+//                }
 
                 // Other links to be opened in an external browser
                 if (request.isForMainFrame && !url.startsWith(PreferenceUtils.getUrl())) {
@@ -648,20 +665,46 @@ class MainActivity : AppCompatActivity() {
                     //Toast.makeText(this, "No PDF viewer found", Toast.LENGTH_SHORT).show()
                 }
             }
-
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+                Log.d(TAG, "onPageStarted: $url")
+                showLoadingOverlay()
+                super.onPageStarted(view, url, favicon)
+            }
             override fun onPageFinished(view: WebView?, url: String?) {
-                Log.d(TAG, "Page loaded: $url")
+                Log.d(TAG, "onPageFinished: $url")
+                hideLoadingOverlay()
+                super.onPageFinished(view, url)
 
                 if(OneSignal.Notifications.permission == true && OneSignal.User.pushSubscription.optedIn == false)
                     OneSignal.User.pushSubscription.optIn()
             }
 
-            override fun onReceivedError(
-                view: WebView?,
-                request: WebResourceRequest?,
-                error: WebResourceError?
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                errorResponse: WebResourceResponse
             ) {
-                Log.e(TAG, "WebView error: ${error?.description}")
+                super.onReceivedHttpError(view, request, errorResponse)
+                if (request.isForMainFrame) {
+                    if (errorResponse.statusCode == 404 || errorResponse.statusCode == 500) {
+                        PreferenceUtils.clear()
+                        finish()
+                    }
+                    loadingOverlay.visibility = View.VISIBLE
+                    delayMessage.visibility = View.VISIBLE
+                    loadingOverlay.setBackgroundColor(0x80000000.toInt())
+                    delayMessage.text = "서버 접속에 실패했습니다.\n네트워크 상태를 확인해 주세요."
+                    loadingHandler?.removeCallbacksAndMessages(null)
+                }
+            }
+
+            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                super.onReceivedError(view, request, error)
+                loadingOverlay.visibility = View.VISIBLE
+                delayMessage.visibility = View.VISIBLE
+                loadingOverlay.setBackgroundColor(0x80000000.toInt())
+                delayMessage.text = "서버 접속에 실패했습니다.\n네트워크 상태를 확인해 주세요."
+                loadingHandler?.removeCallbacksAndMessages(null)
             }
 
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
@@ -845,6 +888,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showLoadingOverlay() {
+        loadingOverlay.visibility = View.VISIBLE
+        delayMessage.visibility = View.GONE
+        loadingOverlay.setBackgroundColor(0x00000000) // 완전 투명
+
+        loadingHandler?.removeCallbacksAndMessages(null)
+        loadingHandler = Handler(Looper.getMainLooper())
+        delayRunnable = Runnable {
+            delayMessage.visibility = View.VISIBLE
+            loadingOverlay.setBackgroundColor(0x80000000.toInt()) // 반투명 검정
+            webView.stopLoading() // 10초 후 로딩 중단
+            Toast.makeText(this, "서버 접속이 지연되어 연결을 중단합니다. 접속 가능하게 되면 다시 시도해 보세요", Toast.LENGTH_LONG).show()
+        }
+        loadingHandler?.postDelayed(delayRunnable!!, 10_000) // 10초 후 메시지 표시 및 중단
+    }
+
+    private fun hideLoadingOverlay() {
+        loadingOverlay.visibility = View.GONE
+        delayMessage.visibility = View.GONE
+        loadingOverlay.setBackgroundColor(0x00000000) // 항상 투명으로 초기화
+        loadingHandler?.removeCallbacksAndMessages(null)
+    }
+
     private fun checkPermission() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) { // 마시멜로우 버전과 같거나 이상이라면
             if (checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
@@ -865,125 +931,6 @@ class MainActivity : AppCompatActivity() {
             } else {
                 Toast.makeText(this, "권한 승인되었음", Toast.LENGTH_SHORT).show()
             }
-        }
-    }
-
-    private fun makePostRequest() {
-        try {
-            val jsonObject = JSONObject().apply {
-                put("key1", "value1")
-                put("key2", "value2")
-            }
-
-            val mediaType = "application/json; charset=utf-8".toMediaType()
-            val requestBody = jsonObject.toString().toRequestBody(mediaType)
-            val userId = "gsa201"
-            val strPass = "1234"
-            val onSignalId = OneSignal.User.onesignalId
-            OneSignal.User.pushSubscription.optIn()
-
-            val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
-
-            val request = Request.Builder()
-                .url(url)
-                .post(requestBody)
-                .addHeader("Content-Type", "application/json")
-                .build()
-
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.e(TAG, "POST 요청 실패", e)
-                    runOnUiThread {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "POST 요청 실패: ${e.localizedMessage}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    val responseBody = response.body?.string()
-                    Log.d(TAG, "POST 응답: $responseBody")
-
-                    runOnUiThread {
-                        if (response.isSuccessful) {
-                           // Toast.makeText(this@MainActivity, "POST 요청 성공!", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(
-                                this@MainActivity,
-                                "POST 요청 실패 - 상태 코드: ${response.code}",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                }
-            })
-        } catch (e: Exception) {
-            Log.e(TAG, "POST 요청 중 예외 발생", e)
-            Toast.makeText(this, "요청 중 오류 발생: ${e.message}", Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun makeGetRequest() {
-        try {
-            val jsonObject = JSONObject().apply {
-                put("key1", "value1")
-                put("key2", "value2")
-            }
-
-            val mediaType = "application/json; charset=utf-8".toMediaType()
-            val requestBody = jsonObject.toString().toRequestBody(mediaType)
-            val userId = "gsa201"
-            val strPass = "1234"
-            val onSignalId = OneSignal.User.onesignalId
-            OneSignal.User.pushSubscription.optIn()
-            OneSignal.User.addTag("push", "1")
-
-            val url = PreferenceUtils.getUrl() + "api/Token?type=0&onSignalId=$onSignalId&userid=$userId&pass=$strPass&token="
-            val request = Request.Builder()
-                .url(url)
-                .get()
-                .addHeader("Authorization", "Bearer YOUR_TOKEN")
-                .build()
-
-            client.newCall(request).enqueue(object : Callback {
-                override fun onFailure(call: Call, e: IOException) {
-                    Log.e(TAG, "GET 요청 실패", e)
-                    runOnUiThread {
-                        Toast.makeText(
-                            this@MainActivity,
-                            "GET 요청 실패: ${e.localizedMessage}",
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                }
-
-                override fun onResponse(call: Call, response: Response) {
-                    val responseBody = response.body?.string()
-                    Log.d(TAG, "GET 응답: $responseBody")
-
-                    val parts: List<String> = responseBody!!.split(",")
-                    val userGb = parts[2].substring(0, parts[2].length)
-                    val userNickname = parts[1].substring(0, parts[1].length)
-                    val sessionToken = parts[0].substring(0, parts[0].length)
-
-                    runOnUiThread {
-                        if (response.isSuccessful) {
-                           //Toast.makeText(this@MainActivity, "GET 요청 성공! $sessionToken", Toast.LENGTH_LONG).show()
-                        } else {
-                            Toast.makeText(
-                                this@MainActivity,
-                                "GET 요청 실패 - 상태 코드: ${response.code}",
-                                Toast.LENGTH_LONG
-                            ).show()
-                        }
-                    }
-                }
-            })
-        } catch (e: Exception) {
-            Log.e(TAG, "GET 요청 중 예외 발생", e)
-            Toast.makeText(this, "요청 중 오류 발생: ${e.message}", Toast.LENGTH_LONG).show()
         }
     }
 

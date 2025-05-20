@@ -125,9 +125,7 @@ class SplashActivity : AppCompatActivity() {
 
                         PreferenceUtils.setToken(sessionToken)
                         PreferenceUtils.setConnected(true)
-
-                        val onSignalId = OneSignal.User.onesignalId
-                        Log.d(TAG, "onSignalId: $onSignalId")
+                        PreferenceUtils.setPush(push)
 
                         // MainActivity로 이동
                         val intent = Intent(activity, MainActivity::class.java)

@@ -184,9 +184,9 @@ class LoginActivity : AppCompatActivity() {
 
         client.newCall(request).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
-                Log.e(TAG, "GET 요청 실패", e)
+                Log.e(TAG, "요청 실패", e)
                 runOnUiThread {
-                    Toast.makeText(activity, "GET 요청 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(activity, "요청 실패: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                 }
             }
 

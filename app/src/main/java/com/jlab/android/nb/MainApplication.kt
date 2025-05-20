@@ -32,19 +32,25 @@ class MainApplication : Application() {
             OneSignal.Notifications.requestPermission(false)
         }
 
-        // User State Observer 등록
+        // 1. observer 등록
         OneSignal.User.addObserver(object : IUserStateObserver {
             override fun onUserStateChange(state: UserChangedState) {
                 val onesignalId = state.current.onesignalId
-                val externalId = state.current.externalId
-                Log.d(TAG,"User State Changed: onesignalId=$onesignalId, externalId=$externalId")
-                if (onesignalId.isNullOrEmpty()) {
-                    println("Error: onesignalId is empty!")
-                } else {
-                    println("Success: onesignalId received!")
+                Log.d(TAG, "User State Changed: onesignalId=$onesignalId")
+                if (!onesignalId.isNullOrEmpty()) {
+                    // onesignalId가 할당된 경우
+                    Log.d(TAG, "Success: onesignalId received! $onesignalId")
                 }
             }
         })
+
+        // 2. observer 등록 후 바로 onesignalId 체크
+        val onesignalId = OneSignal.User.onesignalId
+        if (!onesignalId.isNullOrEmpty()) {
+            Log.d(TAG, "onesignalId already available: $onesignalId")
+        } else {
+            Log.d(TAG, "onesignalId not yet available, waiting for observer...")
+        }
 
         // Notification Click Handler
         OneSignal.Notifications.addClickListener(object : INotificationClickListener {
