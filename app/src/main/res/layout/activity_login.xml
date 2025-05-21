@@ -179,9 +179,19 @@
                         android:visibility="gone"
                         tools:ignore="SpeakableTextPresentCheck" />
                 </LinearLayout>
-
+                <!-- 버전 표시용 TextView 추가 -->
+                <TextView
+                    android:id="@+id/tvAppVersion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:text="버전"
+                    android:textColor="@color/background_600"
+                    android:textSize="12sp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="16dp"/>
             </LinearLayout>
-
         </ScrollView>
+
     </LinearLayout>
 </layout>

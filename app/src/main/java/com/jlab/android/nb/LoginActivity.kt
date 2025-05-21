@@ -1,18 +1,22 @@
 package com.jlab.android.nb
 
+import OneSignalManager
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.text.TextUtils
 import android.util.Log
 import android.view.View
+import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import com.jlab.android.nb.databinding.ActivityLoginBinding
 import com.jlab.android.nb.utils.PreferenceUtils
 import com.onesignal.OneSignal
+import com.onesignal.user.state.IUserStateObserver
 import com.onesignal.user.state.UserChangedState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +36,8 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManager
 import javax.net.ssl.X509TrustManager
 import java.util.concurrent.TimeUnit
+import com.onesignal.user.subscriptions.IPushSubscriptionObserver
+import com.onesignal.user.subscriptions.PushSubscriptionChangedState
 
 class LoginActivity : AppCompatActivity() {
     private val TAG = "LoginActivity.Log"
@@ -60,33 +66,58 @@ class LoginActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityLoginBinding
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == OneSignalManager.NOTIFICATION_PERMISSION_CODE) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                Log.d("OneSignalManager", "Notification permission granted")
+                // 권한 승인 후 다시 로그인 시도
+                val oneSignalManager = OneSignalManager(context = this)
+                oneSignalManager.initializeAndLogin(userId = "B_ACCOUNT_ID", activity = this)
+            } else {
+                Log.d("OneSignalManager", "Notification permission denied")
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val tvAppVersion = findViewById<TextView>(R.id.tvAppVersion)
+        val versionName = packageManager.getPackageInfo(packageName, 0).versionName
+        tvAppVersion.text = "v$versionName"
+
         val userId = PreferenceUtils.getUserId()
         val password = PreferenceUtils.getPassword()
 
-        OneSignal.login(userId);
+        val previousUserId = null // 이전 계정 ID (없으면 null)
+        val oneSignalManager = OneSignalManager(context = this)
+        oneSignalManager.initializeAndLogin(userId = userId, previousUserId = previousUserId, activity = this)
 
-        if (!TextUtils.isEmpty(userId) && !TextUtils.isEmpty(password)){
-            binding.btnExit.visibility = View.VISIBLE
-            binding.btnLogout.visibility = View.VISIBLE
-            binding.btnRegister.visibility = View.GONE
-            binding.btnLogin.visibility = View.GONE
-            binding.etUserId.visibility = View.GONE
-            binding.etPassword.visibility = View.GONE
-        }
-        else{
+
+//        if (!TextUtils.isEmpty(userId) && !TextUtils.isEmpty(password)){
+//            binding.btnExit.visibility = View.VISIBLE
+//            //binding.btnLogout.visibility = View.VISIBLE
+//            binding.btnRegister.visibility = View.GONE
+//            binding.btnLogin.visibility = View.GONE
+//            binding.etUserId.visibility = View.GONE
+//            binding.etPassword.visibility = View.GONE
+//        }
+//        else{
             binding.btnExit.visibility = View.GONE
             binding.btnLogout.visibility = View.GONE
             binding.btnRegister.visibility = View.VISIBLE
             binding.btnLogin.visibility = View.VISIBLE
             binding.etUserId.visibility = View.VISIBLE
             binding.etPassword.visibility = View.VISIBLE
-        }
+        //}
 
         binding.btnLogin.setOnClickListener {
             val email = binding.etUserId.text.toString().trim()
@@ -114,8 +145,8 @@ class LoginActivity : AppCompatActivity() {
 
         binding.btnLogout.setOnClickListener {
             PreferenceUtils.clear()
-            OneSignal.User.pushSubscription.optOut()
-            OneSignal.logout()
+            //OneSignal.User.pushSubscription.optOut()
+            //OneSignal.logout()
             finish()
         }
     }
@@ -130,23 +161,32 @@ class LoginActivity : AppCompatActivity() {
 
             val onSignalId = OneSignal.User.onesignalId
 
+            // 권한 요청 결과 확인 (선택적)
+            val permissionGranted = OneSignal.Notifications.permission
+            Log.d(TAG, "푸시 권한 상태: $permissionGranted")
+
+            if (onSignalId.isNotEmpty()) {
+                OneSignal.login(userId)
+                val pushSubscription = OneSignal.User.pushSubscription
+                val onSignalId = pushSubscription.id
+                val isSubscribed = pushSubscription.optedIn
+                Log.d(TAG, "OneSignal ID: $onSignalId, Subscribed: $isSubscribed")
+
+                // 구독 활성화
+                if (!isSubscribed) {
+                    pushSubscription.optIn()
+                    Log.d(TAG, "Push subscription enabled")
+                }
+            }
+
+            var optedIn =OneSignal.User.pushSubscription.optedIn
+            Log.d(TAG, "onesignalId 확인 중: $onSignalId, $optedIn")
+
             val mediaType = "application/json; charset=utf-8".toMediaType()
             val requestBody = jsonObject.toString().toRequestBody(mediaType)
             Toast.makeText(activity, "로그인 중... $onSignalId", Toast.LENGTH_SHORT).show()
 
             CoroutineScope(Dispatchers.Main).launch {
-
-                // 권한 요청 결과 확인 (선택적)
-                val permissionGranted = OneSignal.Notifications.permission
-                Log.d(TAG, "푸시 권한 상태: $permissionGranted")
-
-                if (onSignalId.isNotEmpty()) {
-                    OneSignal.login(userId);
-                    OneSignal.User.addTag("push", "1")
-                    OneSignal.User.pushSubscription.optIn()
-                }
-                Log.d(TAG, "onesignalId 확인 중: $onSignalId")
-
                 proceedWithRequest(activity, userId, strPass, onSignalId)
                 return@launch
             }
@@ -188,6 +228,7 @@ class LoginActivity : AppCompatActivity() {
                         } else {
 
                             OneSignal.login(userId)
+                            OneSignal.User.pushSubscription.optIn()
 
                             Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
                             val sessionToken = parts[0].substring(0, parts[0].length)

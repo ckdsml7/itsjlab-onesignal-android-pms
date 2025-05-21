@@ -192,11 +192,7 @@ class MainActivity : AppCompatActivity() {
             listOf("6202500250", "michelle99", "120230001432023001012025101102000011", "0110200001", "[교육기부]동물 친구들과 함께하는 올림픽 놀이", "1202300014", "서정대학교 산학협력단", "서정대학교", "대화초", "3202300101", "대화초등학교", "김소연", "화,목,", "12:00", "21:23")
         )
         //val jsonData = JSONArray(data.map { JSONArray(it) }).toString()
-        OneSignalGetId()
-
-//        waitForOneSignalId { onesignalId ->
-//            Log.d(TAG, "onesignalId: $onesignalId")
-//        }
+        //OneSignalGetId()
 
 //        CoroutineScope(Dispatchers.Main).launch {
             // 초기 URL 로드
@@ -213,24 +209,7 @@ class MainActivity : AppCompatActivity() {
             }
   //      }
 
-//        val onesignalId = OneSignal.User.onesignalId
-//        if (!onesignalId.isNullOrEmpty()) {
-//            val onSignalId = OneSignal.User.onesignalId
-//            val externalId = OneSignal.User.externalId
-//
-//            OneSignal.login(id)
-//            OneSignal.User.pushSubscription.optIn()
-//            Log.d(TAG, "(Main)push:$push , onSignalId: $onSignalId externalId: $externalId , id:$id")
-////for debug
-////                    Toast.makeText(
-////                        this@MainActivity,
-////                        "onesignal:${OneSignal.User.pushSubscription.optedIn}, ${onSignalId}, id:$id",
-////                        Toast.LENGTH_SHORT
-////                    ).show()
-//
-//        } else {
-//            Log.d(TAG, "onesignalId not yet available, waiting for observer...")
-//        }
+        //waitForOneSignalId(id)
 
         setButtonState(binding.btnHome)
 
@@ -278,6 +257,19 @@ class MainActivity : AppCompatActivity() {
                     PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id&cd=$cd",
                     headers
                 )
+
+            val onesignalId = OneSignal.User.onesignalId
+            if (!onesignalId.isNullOrEmpty()) {
+                val oneSignalId = OneSignal.User.onesignalId
+                val externalId = OneSignal.User.externalId
+
+                OneSignal.login(id)
+                OneSignal.User.pushSubscription.optIn()
+                var optedIn = OneSignal.User.pushSubscription.optedIn
+                Log.d(TAG, "(Main)push:$push , onSignalId: $oneSignalId externalId: $externalId , optedIn:$optedIn")
+            } else {
+                Log.d(TAG, "onesignalId not yet available, waiting for observer...")
+            }
         }
 
         binding.btnMy.setOnClickListener {
@@ -309,29 +301,33 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+
     fun OneSignalGetId(){
         val onSignalId = OneSignal.User.onesignalId
         var id = PreferenceUtils.getUserId()
         if(onSignalId != "") {
-            OneSignal.login(id)
+            //OneSignal.login(id)
             OneSignal.User.pushSubscription.optIn()
         }
-
-        OneSignal.User.pushSubscription.optIn()
         var optedIn = OneSignal.User.pushSubscription.optedIn
         val externalId = OneSignal.User.externalId
         Log.d(TAG, "(OneSignalGetId)onesignalId:$onSignalId, optedIn:$optedIn externalId:$externalId")
+
     }
-    fun waitForOneSignalId(onResult: (String?) -> Unit) {
+
+    fun waitForOneSignalId(id: String) {
         val handler = Handler(Looper.getMainLooper())
         fun check() {
             val onesignalId = OneSignal.User.onesignalId
             if (!onesignalId.isNullOrEmpty()) {
-                onResult(onesignalId)
+                Log.d(TAG, "Success: onesignalId received! $onesignalId")
+                // 여기서 실행!
+                OneSignal.login(id)
+                OneSignal.User.pushSubscription.optIn()
             } else {
-                handler.postDelayed({ check() }, 1000) // 1초 후 재시도
+                handler.postDelayed({ check() }, 1000)
+                Log.d(TAG, "waitForOneSignalId...")
             }
-            Log.d(TAG, "waitForOneSignalId $onesignalId")
         }
         check()
     }
@@ -952,5 +948,4 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-
 }
