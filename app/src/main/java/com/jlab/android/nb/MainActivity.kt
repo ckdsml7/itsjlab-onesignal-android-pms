@@ -617,18 +617,22 @@ class MainActivity : AppCompatActivity() {
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url.toString()
+
+                // Ignore URLs that do not contain "/FileBox"
+                if (!url.contains("/FileBox")) {
+                    return super.shouldInterceptRequest(view, request)
+                }
                 Log.d(TAG, "Intercepting request: $url")
 
                 // Check if the URL is for a file you want to download
                 if (url.endsWith(".pdf", ignoreCase = true)) {
-                    // Download the file
-                    //downloadFile(url)
-                    downloadAndOpenPdf(url);
+                    // Download and open the PDF
+                    downloadAndOpenPdf(url)
                     return null // Return null to indicate that the WebView should not handle the request
+                } else {
+                    downloadFile(url)
+                    return null
                 }
-
-
-                return super.shouldInterceptRequest(view, request)
             }
 
             private fun downloadFile(url: String) {
@@ -656,6 +660,7 @@ class MainActivity : AppCompatActivity() {
                             Log.d(TAG, "File downloaded successfully: $fileName")
                         } else {
                             Log.e(TAG, "Failed to download file: ${response.message}")
+                            Toast.makeText(this@MainActivity, "Failed to download file: ${response.message}", Toast.LENGTH_SHORT).show()
                         }
                     } catch (e: Exception) {
                         Log.e(TAG, "Error downloading file", e)
