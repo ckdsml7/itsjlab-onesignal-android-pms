@@ -680,6 +680,7 @@ class MainActivity : AppCompatActivity() {
             }
             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 Log.d(TAG, "onPageStarted: $url")
+                showLoadingOverlay() // ← 추가
                 super.onPageStarted(view, url, favicon)
             }
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -698,26 +699,26 @@ class MainActivity : AppCompatActivity() {
             ) {
                 super.onReceivedHttpError(view, request, errorResponse)
                 if (request.isForMainFrame) {
-                    if (errorResponse.statusCode == 404 || errorResponse.statusCode == 500) {
+                    if (errorResponse.statusCode == 500) {
                         PreferenceUtils.clear()
                         finish()
                     }
                     loadingOverlay.visibility = View.VISIBLE
                     delayMessage.visibility = View.VISIBLE
                     loadingOverlay.setBackgroundColor(0x80000000.toInt())
-                    delayMessage.text = "서버 접속에 실패했습니다.\n네트워크 상태를 확인해 주세요."
+                    delayMessage.text = "서버 접속에 실패했습니다.\n네트워크 상태를 확인해 주세요." + errorResponse.statusCode
                     loadingHandler?.removeCallbacksAndMessages(null)
                 }
             }
 
-            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
-                super.onReceivedError(view, request, error)
-                loadingOverlay.visibility = View.VISIBLE
-                delayMessage.visibility = View.VISIBLE
-                loadingOverlay.setBackgroundColor(0x80000000.toInt())
-                delayMessage.text = "서버 접속에 실패했습니다.\n네트워크 상태를 확인해 주세요."
-                loadingHandler?.removeCallbacksAndMessages(null)
-            }
+//            override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+//                super.onReceivedError(view, request, error)
+//                loadingOverlay.visibility = View.VISIBLE
+//                delayMessage.visibility = View.VISIBLE
+//                loadingOverlay.setBackgroundColor(0x80000000.toInt())
+//                delayMessage.text = "서버 접속에 실패했습니다.\n네트워크 상태를 확인해 주세요."
+//                loadingHandler?.removeCallbacksAndMessages(null)
+//            }
 
             override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
                 Log.w(TAG, "SSL error: $error")
