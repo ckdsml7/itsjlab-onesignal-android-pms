@@ -450,12 +450,12 @@ class MainActivity : AppCompatActivity() {
                 }
 
                 // Other links to be opened in an external browser
-                if (request.isForMainFrame && !url.startsWith(PreferenceUtils.getUrl())) {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                    startActivity(intent)
-                    Log.d(TAG, "Opening external link: $url")
-                    return true
-                }
+//                if (request.isForMainFrame && !url.startsWith(PreferenceUtils.getUrl())) {
+//                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+//                    startActivity(intent)
+//                    Log.d(TAG, "Opening external link: $url")
+//                    return true
+//                }
 
                 return false
             }
