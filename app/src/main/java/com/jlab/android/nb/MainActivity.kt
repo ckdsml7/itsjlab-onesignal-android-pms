@@ -434,6 +434,8 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
+                Log.d(TAG, "shouldOverrideUrlLoading: $url")
+
                 if (url.contains("ReportViewer.aspx")) {
                     val intent = Intent(Intent.ACTION_VIEW, url.toUri())
                     startActivity(intent)
@@ -446,14 +448,6 @@ class MainActivity : AppCompatActivity() {
                     //downloadAndOpenPdf(url)
                     return true
                 }
-
-                // ReportViewer.aspx to be opened in an external browser
-//                if (url.contains("ReportViewer.aspx")) {
-//                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-//                    startActivity(intent)
-//                    Log.d(TAG, "Opening ReportViewer in external browser: $url")
-//                    return true
-//                }
 
                 // Other links to be opened in an external browser
                 if (request.isForMainFrame && !url.startsWith(PreferenceUtils.getUrl())) {
@@ -617,22 +611,20 @@ class MainActivity : AppCompatActivity() {
 
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url.toString()
+                Log.d(TAG, "Intercepting request: $url")
 
                 // Ignore URLs that do not contain "/FileBox"
                 if (!url.contains("/FileBox")) {
                     return super.shouldInterceptRequest(view, request)
                 }
-                Log.d(TAG, "Intercepting request: $url")
 
                 // Check if the URL is for a file you want to download
                 if (url.endsWith(".pdf", ignoreCase = true)) {
                     // Download and open the PDF
                     downloadAndOpenPdf(url)
                     return null // Return null to indicate that the WebView should not handle the request
-                } else {
-                    downloadFile(url)
-                    return null
                 }
+                    return null
             }
 
             private fun downloadFile(url: String) {
