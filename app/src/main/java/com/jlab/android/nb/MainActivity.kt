@@ -97,6 +97,7 @@ class WebAppInterface(private val activity: MainActivity) {
     fun logOut(param: String) {
         activity.runOnUiThread {
             PreferenceUtils.clear()
+            OneSignal.User.pushSubscription.optOut()
             OneSignal.logout()
             // 로그아웃 후 이동 등 추가 동작
             val intent = Intent(activity, LoginActivity::class.java)

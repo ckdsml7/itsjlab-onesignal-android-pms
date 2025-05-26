@@ -31,7 +31,7 @@ class OneSignalManager(private val context: Context) {
     fun initializeAndLogin(userId: String, previousUserId: String? = null, activity: AppCompatActivity? = null) {
         // OneSignal 초기화
         //OneSignal.setLogLevel(OneSignal.LOG_LEVEL.VERBOSE, OneSignal.LOG_LEVEL.NONE)
-        OneSignal.initWithContext(context, ONESIGNAL_APP_ID)
+        //OneSignal.initWithContext(context, ONESIGNAL_APP_ID)
 
         // 안드로이드 13 이상에서 푸시 알림 권한 요청
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && activity != null) {

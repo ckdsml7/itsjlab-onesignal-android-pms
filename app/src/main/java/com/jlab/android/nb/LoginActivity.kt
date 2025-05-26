@@ -144,10 +144,12 @@ class LoginActivity : AppCompatActivity() {
         }
 
         binding.btnLogout.setOnClickListener {
-            PreferenceUtils.clear()
-            //OneSignal.User.pushSubscription.optOut()
-            //OneSignal.logout()
-            finish()
+            CoroutineScope(Dispatchers.Main).launch {
+                PreferenceUtils.clear()
+                OneSignal.User.pushSubscription.optOut()
+                OneSignal.logout()
+            }
+            //finish()
         }
     }
 
@@ -216,6 +218,9 @@ class LoginActivity : AppCompatActivity() {
                 val responseBody = response.body?.string()
                 Log.d(TAG, "GET 응답: $responseBody")
 
+                OneSignal.login(userId)
+                OneSignal.User.pushSubscription.optIn()
+
                 runOnUiThread {
                     if (response.isSuccessful && responseBody != null) {
                         val parts = responseBody.split(",")
@@ -226,9 +231,6 @@ class LoginActivity : AppCompatActivity() {
                             Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
                             return@runOnUiThread
                         } else {
-
-                            OneSignal.login(userId)
-                            OneSignal.User.pushSubscription.optIn()
 
                             Toast.makeText(activity, "로그인 성공!", Toast.LENGTH_SHORT).show()
                             val sessionToken = parts[0].substring(0, parts[0].length)
