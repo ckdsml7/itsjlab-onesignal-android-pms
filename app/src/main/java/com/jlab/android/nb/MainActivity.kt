@@ -198,11 +198,22 @@ class MainActivity : AppCompatActivity() {
 //        CoroutineScope(Dispatchers.Main).launch {
             // 초기 URL 로드
             val joinMember = intent.getBooleanExtra("joinmember", false)
+            val Findid = intent.getBooleanExtra("findid", false)
+            val Findpw = intent.getBooleanExtra("findpw", false)
             showLoadingOverlay()
             if (joinMember) {
                 binding.bottomMenu.visibility = View.GONE
                 webView.loadUrl(PreferenceUtils.getUrl() + "/nb/join_membership")
-            } else {
+            }
+            else if (Findid) {
+                binding.bottomMenu.visibility = View.GONE
+                webView.loadUrl(PreferenceUtils.getUrl() + "/nb/prg_find?find=1")
+            }
+            else if (Findpw) {
+                binding.bottomMenu.visibility = View.GONE
+                webView.loadUrl(PreferenceUtils.getUrl() + "/nb/prg_find?find=2")
+            }
+            else {
                 binding.bottomMenu.visibility = View.VISIBLE
                 webView.loadUrl(
                     PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
