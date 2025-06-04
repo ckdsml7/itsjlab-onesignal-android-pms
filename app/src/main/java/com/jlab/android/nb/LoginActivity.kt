@@ -136,6 +136,18 @@ class LoginActivity : AppCompatActivity() {
             startActivity(intent)
         }
 
+        binding.btnFindID.setOnClickListener {
+            val intent = Intent(this@LoginActivity, MainActivity::class.java)
+            intent.putExtra("findid", true)
+            startActivity(intent)
+        }
+
+        binding.btnFindPW.setOnClickListener {
+            val intent = Intent(this@LoginActivity, MainActivity::class.java)
+            intent.putExtra("findpw", true)
+            startActivity(intent)
+        }
+
         binding.btnExit.setOnClickListener {
             val intent = Intent(this, MainActivity::class.java)
             intent.removeExtra("joinmember")
