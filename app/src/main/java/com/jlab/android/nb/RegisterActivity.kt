@@ -67,7 +67,7 @@ class RegisterActivity : AppCompatActivity() {
         }
 
         // 테스트용 HTML 로드 또는 실제 URL
-        webView.loadUrl("http://192.168.1.51/Code/HtmlPage1.html") // 실제 웹사이트 URL로 변경
+        webView.loadUrl("http://192.168.3.59/Code/HtmlPage1.html") // 실제 웹사이트 URL로 변경
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

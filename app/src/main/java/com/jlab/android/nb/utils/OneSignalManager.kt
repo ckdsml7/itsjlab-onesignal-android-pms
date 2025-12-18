@@ -21,8 +21,8 @@ import org.json.JSONObject
 class OneSignalManager(private val context: Context) {
 
     companion object {
-        private const val ONESIGNAL_APP_ID = "9986ef5a-1b75-4b34-a04e-d155d6802953" // 실제 OneSignal App ID
-        private const val SERVER_ENDPOINT = "os_v2_app_tgdo6wq3ovftjico2fk5nabjkppylfbjgtrexifngtzmiphexkttdgq4nfmnop5d6pskye4ep7jnylwfcoq5push3gkxmmn34b3osta" // 서버 엔드포인트
+        private const val ONESIGNAL_APP_ID = "11ba194b-a91d-4cac-9468-d4ad9204ff1e" // 실제 OneSignal App ID
+        private const val SERVER_ENDPOINT = "os_v2_app_cg5bss5jdvgkzfdi2swzebh7d23e7ytbnhmeqcmhv3geunmm4drqphxj2yh2khforkf23kefekfus7eoh5svhm3eta2hols4zvj6eeq" // 서버 엔드포인트
         private const val TAG = "OneSignalManager"
         internal const val NOTIFICATION_PERMISSION_CODE = 100
     }

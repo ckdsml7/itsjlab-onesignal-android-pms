@@ -17,7 +17,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-const val ONESIGNAL_APP_ID = "9986ef5a-1b75-4b34-a04e-d155d6802953"
+const val ONESIGNAL_APP_ID = "11ba194b-a91d-4cac-9468-d4ad9204ff1e"
 
 class MainApplication : Application() {
     private val TAG = "MainActivity.Log"

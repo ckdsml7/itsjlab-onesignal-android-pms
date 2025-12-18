@@ -179,8 +179,8 @@ class MainActivity : AppCompatActivity() {
         } else {
             btnMsg.visibility = View.GONE
             btnMap.visibility = View.GONE
-            btn_employment.visibility = View.VISIBLE
-            btn_contract.visibility = View.VISIBLE
+            btn_employment.visibility = View.GONE
+            btn_contract.visibility = View.GONE
         }
 
         // WebView 초기화
@@ -216,7 +216,7 @@ class MainActivity : AppCompatActivity() {
             else {
                 binding.bottomMenu.visibility = View.VISIBLE
                 webView.loadUrl(
-                    PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id"
+                    PreferenceUtils.getUrl() + "pms/pms_home?token=$sessionToken&id=$id"
                 )
             }
   //      }
@@ -266,7 +266,7 @@ class MainActivity : AppCompatActivity() {
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             showLoadingOverlay()
                 webView.loadUrl(
-                    PreferenceUtils.getUrl() + "/nb/prg_student?token=$sessionToken&id=$id&cd=$cd",
+                    PreferenceUtils.getUrl() + "pms/pms_home?token=$sessionToken&id=$id&cd=$cd",
                     headers
                 )
 
@@ -290,7 +290,7 @@ class MainActivity : AppCompatActivity() {
             val headers = mapOf("Authorization" to "Bearer $sessionToken")
             showLoadingOverlay()
             webView.loadUrl(
-                PreferenceUtils.getUrl() + "/nb/my_page?token=$sessionToken&code=&id=$id",
+                PreferenceUtils.getUrl() + "/pms/my_page?token=$sessionToken&code=&id=$id",
                 headers
             )
         }

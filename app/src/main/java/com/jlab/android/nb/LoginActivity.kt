@@ -102,15 +102,15 @@ class LoginActivity : AppCompatActivity() {
         oneSignalManager.initializeAndLogin(userId = userId, previousUserId = previousUserId, activity = this)
 
 
-//        if (!TextUtils.isEmpty(userId) && !TextUtils.isEmpty(password)){
-//            binding.btnExit.visibility = View.VISIBLE
-//            //binding.btnLogout.visibility = View.VISIBLE
-//            binding.btnRegister.visibility = View.GONE
-//            binding.btnLogin.visibility = View.GONE
-//            binding.etUserId.visibility = View.GONE
-//            binding.etPassword.visibility = View.GONE
-//        }
-//        else{
+        //if (!TextUtils.isEmpty(userId) && !TextUtils.isEmpty(password)){
+        //    binding.btnExit.visibility = View.VISIBLE
+        //    //binding.btnLogout.visibility = View.VISIBLE
+        //    binding.btnRegister.visibility = View.GONE
+        //    binding.btnLogin.visibility = View.GONE
+        //    binding.etUserId.visibility = View.GONE
+        //    binding.etPassword.visibility = View.GONE
+        //}
+        //else{
             binding.btnExit.visibility = View.GONE
             binding.btnLogout.visibility = View.GONE
             binding.btnRegister.visibility = View.VISIBLE
@@ -198,7 +198,7 @@ class LoginActivity : AppCompatActivity() {
 
             val mediaType = "application/json; charset=utf-8".toMediaType()
             val requestBody = jsonObject.toString().toRequestBody(mediaType)
-            Toast.makeText(activity, "로그인 중... $onSignalId", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "로그인 중...", Toast.LENGTH_SHORT).show()
 
             CoroutineScope(Dispatchers.Main).launch {
                 proceedWithRequest(activity, userId, strPass, onSignalId)
@@ -236,8 +236,15 @@ class LoginActivity : AppCompatActivity() {
                 runOnUiThread {
                     if (response.isSuccessful && responseBody != null) {
                         val parts = responseBody.split(",")
+                        //val UserGb = parts[2]
                         val userNickname = parts[1].substring(0, parts[1].length)
 
+                        // 사업단, 교육기관 웹 전용 로그인 - 앱 로그인 제한
+                        //if (UserGb in listOf("1", "2", "3", "4")) {
+                        //    Toast.makeText(activity, "앱에서 로그인이 불가합니다.\n웹에서 접속해주세요.", Toast.LENGTH_LONG).show()
+                        //    Log.d(TAG, "로그인 제한: 웹 전용 로그인")
+                        //    return@runOnUiThread
+                        //}
                         if (userNickname.isEmpty()) {
                             Toast.makeText(activity, "아이디나 비밀번호가 다릅니다.(1)", Toast.LENGTH_LONG).show()
                             Log.d(TAG, "로그인 실패: 아이디나 비밀번호 불일치")
